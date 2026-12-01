@@ -1,11 +1,11 @@
 {
-  "version": "0.5.4",
-  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.5.4.zip",
-  "sha256": "940c5721e47180638e325517e50f1389443e461b8420742d8a25a600606903a3",
-  "bytes": 18560566,
-  "released": "2026-11-28",
+  "version": "0.6.0",
+  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.6.0.zip",
+  "sha256": "65daebb06a707a9b96ce698f98efc3b70c3afdf80a2ac5831be7ac73245dc8fa",
+  "bytes": 18564696,
+  "released": "2026-12-01",
   "min_version": "0.0.0",
   "notes": [
-    "Gathering professions on the Crafting page: Herbalism, Skinning and Fishing now have tabs, and Mining shows its ore, bars, stone and gems too: what each sells for after the cut, how many sell a day and the gold a day selling a fifth of that brings (needs GoldCraftForever 0.32 or newer)"
+    "Reads the smaller saved file that GoldCraftForever 0.33.0 writes. Update before (or with) the addon: older Companions can't read it, so the addon keeps writing the old, bigger file until it sees this version."
   ]
 }
