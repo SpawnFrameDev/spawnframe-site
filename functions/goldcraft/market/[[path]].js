@@ -14,7 +14,7 @@ const HOUSES = [
   ["US:Normal:Neutral", "Neutral", 0.15],
 ];
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "4"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "5"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "493f1385"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
@@ -249,6 +249,17 @@ function page({ title, description, canonical, h1, lead, body, now }) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- analytics:start -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', region: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH'], wait_for_update: 500});
+gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update', {analytics_storage: c === 'yes' ? 'granted' : 'denied'}); } catch (e) {}
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
+</script>
+<script src="/consent.js" defer></script>
+<!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -268,6 +279,9 @@ function page({ title, description, canonical, h1, lead, body, now }) {
 <link rel="stylesheet" href="/goldcraft/market.css?v=${CSS_V}">
 </head>
 <body>
+<!-- analytics-body:start -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K89J6D5Z" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- analytics-body:end -->
 <header class="top"><div class="wrap">
   <a class="mk-brand" href="/goldcraft/"><img src="/goldcraft/art/icon.webp" alt="" width="26" height="26"> GoldCraftForever</a>
   <nav><a href="/goldcraft/market/">Today's market</a><a href="/goldcraft/start/">Getting started</a><a href="https://www.curseforge.com/wow/addons/goldcraftforever">CurseForge</a></nav>

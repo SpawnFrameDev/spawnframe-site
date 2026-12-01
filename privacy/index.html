@@ -2,6 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- analytics:start -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', region: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH'], wait_for_update: 500});
+gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update', {analytics_storage: c === 'yes' ? 'granted' : 'denied'}); } catch (e) {}
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
+</script>
+<script src="/consent.js?v=e08fabc7" defer></script>
+<!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy · SpawnFrame</title>
 <meta name="description" content="How SpawnFrame's addons, apps and website handle your data.">
@@ -21,17 +32,25 @@
 <link rel="stylesheet" href="/styles.css?v=2021d4a5">
 </head>
 <body>
+<!-- analytics-body:start -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K89J6D5Z" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- analytics-body:end -->
 <header class="top"><div class="wrap">
   <a class="brand" href="/" aria-label="SpawnFrame home"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="32" height="32"><span>SpawnFrame</span></a>
   <nav class="nav"><a href="/#projects">Projects</a><a class="hide-sm" href="/#build">What we build</a><a class="hide-xs" href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">Contact</a></nav>
 </div></header>
 <main class="wrap"><article class="prose">
 <h1>Privacy</h1>
-<p class="updated">Last updated 27 November 2026</p>
+<p class="updated">Last updated 1 December 2026</p>
 <p>SpawnFrame makes small, free tools. This page explains in plain words what data they use and where it goes. If anything here is unclear, email <a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a>.</p>
 
 <h2>this website</h2>
-<p>This site has no accounts, no ads and no tracking cookies. It uses Cloudflare Web Analytics to count page visits and see which sites send visitors here: it sets no cookies, doesn't follow you across sites and doesn't identify you, and SpawnFrame only sees totals (pages, countries, browsers, referring sites). It is hosted on Cloudflare, which, like any web host, processes basic request information (such as your IP address) to deliver pages and protect the site from abuse. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Tips are handled entirely by PayPal; SpawnFrame only sees what PayPal shows any payee (your name, email and the amount).</p>
+<p>This site has no accounts and no ads. To see which pages help players and how people find them, it counts visits two ways:</p>
+<ul>
+<li><strong>Cloudflare Web Analytics:</strong> sets no cookies, doesn't follow you across sites and doesn't identify you. SpawnFrame only sees totals (pages, countries, browsers, referring sites).</li>
+<li><strong>Google Analytics</strong>, loaded through Google Tag Manager: uses first-party cookies to tell new visits from returning ones and to see which pages and searches bring people here. SpawnFrame only sees totals in Google's reports; nothing is sold or used for ads, and Google's ad features are switched off. In the EU, EEA, UK and Switzerland it sets no cookies unless you click Accept on the banner; until then Google only gets cookieless pings. Elsewhere it's on by default. You can change your choice any time: <a href="#" onclick="window.sfCookieChoice&&window.sfCookieChoice();return false;">Cookie choice</a>. Google's handling is described in <a href="https://policies.google.com/privacy">Google's privacy policy</a>, and you can opt out everywhere with <a href="https://tools.google.com/dlpage/gaoptout">Google's opt-out add-on</a>.</li>
+</ul>
+<p> It is hosted on Cloudflare, which, like any web host, processes basic request information (such as your IP address) to deliver pages and protect the site from abuse. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Tips are handled entirely by PayPal; SpawnFrame only sees what PayPal shows any payee (your name, email and the amount).</p>
 
 <h2>GoldCraftForever (the addon)</h2>
 <ul>
