@@ -43,7 +43,7 @@ export async function onRequest(context) {
   }
 
   let data = null;
-  try { data = await load(); } catch (e) { data = null; }
+  try { data = await load(url.origin, context); } catch (e) { data = null; }
   const html = data ? (prof ? professionPage(prof, data) : overviewPage(data)) : unavailablePage(prof);
   const res = new Response(html, {
     headers: {
@@ -65,7 +65,13 @@ function notFound() {
 
 // ---------------------------------------------------------------- data
 
-async function load() {
+// One copy of the shared numbers for all 14 pages (2026-12-03): each page used to fetch the whole
+// market from Supabase when its own cached copy ran out, about 200 KB each time, ~120 times a day.
+async function load(origin, context) {
+  const dataKey = new Request(origin + "/__market_data?v=1");
+  const cache = caches.default;
+  const hit = await cache.match(dataKey);
+  if (hit) return parse(await hit.json());
   const ids = new Set();
   for (const rows of Object.values(RECIPES.professions))
     for (const [, out, , mats] of rows) { ids.add(out); for (let i = 0; i < mats.length; i += 2) ids.add(mats[i]); }
@@ -77,6 +83,15 @@ async function load() {
   });
   if (!r.ok) throw new Error("public_market " + r.status);
   const j = await r.json();
+  if (context) {
+    context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
+      headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_SECONDS}` },
+    })));
+  }
+  return parse(j);
+}
+
+function parse(j) {
   const prices = {};
   for (const [mk, id, t, now, depth, qty, usual, days, perDay] of j.prices || []) {
     (prices[mk] ||= {})[id] = { t, now, depth, qty: qty || 0, usual, days: days || 0, perDay: perDay || 0 };
