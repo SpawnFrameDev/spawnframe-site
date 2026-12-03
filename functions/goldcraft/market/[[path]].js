@@ -14,7 +14,7 @@ const HOUSES = [
   ["US:Normal:Neutral", "Neutral", 0.15],
 ];
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "5"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "6"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "493f1385"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
@@ -225,7 +225,6 @@ function gatherTable(rows) {
 }
 
 const RAW = { Herbalism: "herbs", Mining: "ore, bars, stone and gems", Skinning: "leather, hides and scales", Fishing: "raw fish" };
-const RAW_TITLE = { Herbalism: "herb prices", Mining: "ore, bar and gem prices", Skinning: "leather and hide prices", Fishing: "fish prices" };
 
 function sellerTable(rows) {
   if (!rows.length) return `<p class="dim">No sales measured here yet.</p>`;
@@ -361,14 +360,17 @@ function professionPage(prof, d) {
     }
     body += `<section class="mk-house ${HOUSE_CLASS[h[1]]}"><h2>${h[1]} auction house</h2>${sec}</section>`;
   }
-  const what = gather ? RAW_TITLE[prof] : "most profitable crafts";
+  // Titles in the words people search with (Search Console, 2026-12-03): "wow forever most profitable
+  // cooking recipes", "make money with enchanting", "most profitable alchemy potions"
   return page({
-    title: `WoW Forever ${prof}: ${what} today (all 3 auction houses)`,
+    title: gather
+      ? `WoW Forever ${prof}: make money selling ${RAW[prof]} (today's prices)`
+      : `Most profitable ${prof} recipes in WoW Forever (today's prices)`,
     description: gather
-      ? `What ${prof} ${RAW[prof]} sell for in WoW Forever today at the Alliance, Horde and Neutral auction houses: price after the cut, how many sell a day and the gold a day they can bring.${hasRecipes ? ` Plus the most profitable ${prof} crafts.` : ""} Updated every few hours.`
-      : `The most profitable ${prof} crafts in WoW Forever today at the Alliance, Horde and Neutral auction houses: cost of materials, sale price after the cut, profit and how many sell a day. Updated every few hours.`,
+      ? `How to make money with ${prof} in WoW Forever: what ${RAW[prof]} sell for today at the Alliance, Horde and Neutral auction houses, how many sell a day and the gold a day they bring.${hasRecipes ? ` Plus the most profitable ${prof} recipes.` : ""} Updated every few hours.`
+      : `How to make money with ${prof} in WoW Forever: the most profitable ${prof} recipes today at the Alliance, Horde and Neutral auction houses, with material cost, sale price, profit and how many sell a day. Updated every few hours.`,
     canonical: `/goldcraft/market/${slug(prof)}/`,
-    h1: gather ? `WoW Forever ${esc(prof)}: what sells today` : `WoW Forever ${esc(prof)}: what's profitable today`,
+    h1: gather ? `Making money with ${esc(prof)} in WoW Forever` : `Most profitable ${esc(prof)} recipes in WoW Forever`,
     lead: (gather
       ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from prices shared by GoldCraft Companion players.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
       : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three auction houses from prices shared by GoldCraft Companion players. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
