@@ -1,11 +1,11 @@
 {
-  "version": "0.6.0",
-  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.6.0.zip",
-  "sha256": "65daebb06a707a9b96ce698f98efc3b70c3afdf80a2ac5831be7ac73245dc8fa",
-  "bytes": 18564696,
-  "released": "2026-12-01",
+  "version": "0.6.1",
+  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.6.1.zip",
+  "sha256": "c9f2b482c6fcc99885d896dedcce035ad20f049533da34d2d107680a0ea05a8b",
+  "bytes": 18561185,
+  "released": "2026-12-03",
   "min_version": "0.0.0",
   "notes": [
-    "Reads the smaller saved file that GoldCraftForever 0.33.0 writes. Update before (or with) the addon: older Companions can't read it, so the addon keeps writing the old, bigger file until it sees this version."
+    "Downloads shared prices at most every 30 minutes and the daily price history once a day, instead of on every sync. Same prices, far less downloading, so the free shared-price service keeps running as more players join. Sync now still fetches everything at once."
   ]
 }
