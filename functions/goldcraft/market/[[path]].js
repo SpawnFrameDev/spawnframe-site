@@ -15,10 +15,10 @@ const HOUSES = [
 ];
 const CACHE_SECONDS = 3 * 3600;
 const TEMPLATE = "7"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "a30a9dbc"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const CSS_V = "ca9af492"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "ea38704e"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
-const MARKET_JS_V = "281fb31d"; // goldcraft/market.js
+const MARKET_JS_V = "85f62f12"; // goldcraft/market.js
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
 const THIN = 5;
@@ -323,9 +323,9 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <nav><a href="/goldcraft/">About</a><a href="/goldcraft/market/">Today's market</a><a href="/goldcraft/start/">Getting started</a></nav>
   <a class="btn gold hdr" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download</a>
 </div></header>
-<nav class="mk-profs" aria-label="Market pages"><div class="wrap"><div class="row">
-  <a href="/goldcraft/market/"${prof ? "" : ' class="on" aria-current="page"'}>Overview</a>${PROFS.map((p) => `<a href="/goldcraft/market/${slug(p)}/"${p === prof ? ' class="on" aria-current="page"' : ""}>${esc(p)}</a>`).join("")}
-</div><label class="pick">Showing <select onchange="location.href=this.value"><option value="/goldcraft/market/"${prof ? "" : " selected"}>Overview: all professions</option>${PROFS.map((p) => `<option value="/goldcraft/market/${slug(p)}/"${p === prof ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label></div></nav>
+<nav class="mk-profs" aria-label="Market pages"><div class="wrap"><a class="ov${prof ? "" : " on"}" href="/goldcraft/market/"${prof ? "" : ' aria-current="page"'}>Overview</a><span class="sep" aria-hidden="true"></span><button type="button" class="scr l" aria-label="Scroll professions left" hidden>‹</button><div class="row">
+  ${PROFS.map((p) => `<a href="/goldcraft/market/${slug(p)}/"${p === prof ? ' class="on" aria-current="page"' : ""}>${esc(p)}</a>`).join("")}
+</div><button type="button" class="scr r" aria-label="Scroll professions right" hidden>›</button><label class="pick">Showing <select onchange="location.href=this.value"><option value="/goldcraft/market/"${prof ? "" : " selected"}>Overview: all professions</option>${PROFS.map((p) => `<option value="/goldcraft/market/${slug(p)}/"${p === prof ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label></div></nav>
 <main class="wrap market">
 <section class="hero mk-hero">
   <img class="crest-img" src="/goldcraft/art/emblem_market.webp" alt="" width="76" height="76">

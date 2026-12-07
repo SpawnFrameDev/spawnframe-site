@@ -47,7 +47,27 @@
   var pick = document.querySelector(".mk-profs select");
   if (pick) pick.onchange = function () { var on = tabs.querySelector(".mk-tab.on"); location.href = this.value + (on ? "#" + BACK[on.dataset.house] : ""); };
 
-  // The current profession stays in view in the scrolling bar
-  var cur = document.querySelector(".mk-profs a.on");
-  if (cur && cur.scrollIntoView) { var row = cur.parentNode; row.scrollLeft = cur.offsetLeft - row.clientWidth / 2 + cur.clientWidth / 2; }
+  // Profession bar: arrows and fades only where there's more to see; the mouse wheel scrolls it
+  // sideways; the current profession is brought into view.
+  var bar = document.querySelector(".mk-profs"), row = bar && bar.querySelector(".row");
+  if (row) {
+    var L = bar.querySelector(".scr.l"), R = bar.querySelector(".scr.r");
+    var upd = function () {
+      var l = row.scrollLeft > 4, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 4;
+      bar.classList.toggle("more-l", l); bar.classList.toggle("more-r", r);
+      if (L) L.hidden = !l; if (R) R.hidden = !r;
+    };
+    var by = function (dir) { row.scrollBy({ left: dir * row.clientWidth * 0.7, behavior: "smooth" }); };
+    if (L) L.addEventListener("click", function () { by(-1); });
+    if (R) R.addEventListener("click", function () { by(1); });
+    row.addEventListener("scroll", upd, { passive: true });
+    addEventListener("resize", upd);
+    row.addEventListener("wheel", function (e) {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && row.scrollWidth > row.clientWidth) { row.scrollLeft += e.deltaY; e.preventDefault(); }
+    }, { passive: false });
+    var cur = row.querySelector("a.on");
+    if (cur) { var x = cur.offsetLeft - row.offsetLeft, w = cur.offsetWidth;
+      if (x < row.scrollLeft || x + w > row.scrollLeft + row.clientWidth) row.style.scrollBehavior = "auto", row.scrollLeft = x - row.clientWidth / 2 + w / 2, row.style.scrollBehavior = ""; }
+    upd();
+  }
 })();
