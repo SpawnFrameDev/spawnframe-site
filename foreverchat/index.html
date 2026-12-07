@@ -15,7 +15,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ForeverChat: sorted chat tabs for WoW Forever · SpawnFrame</title>
-<meta name="description" content="ForeverChat sorts your WoW Forever chat into Group, Guild, Friends, Loot, Professions and System tabs, using the game's own chat tabs. Free, lightweight, 6 languages.">
+<meta name="description" content="ForeverChat sorts your WoW Forever chat into Group, Guild, Friends, Loot, Professions and System tabs, using the game's own chat tabs, with floating text for your loot and auction sales. Free, lightweight, 6 languages.">
 <meta name="theme-color" content="#060A12">
 <link rel="canonical" href="https://spawnframe.dev/foreverchat/">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -30,8 +30,8 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:type" content="website">
 <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css?v=2021d4a5">
-<link rel="stylesheet" href="/foreverchat/foreverchat.css?v=cd77fbb0">
-<script src="/foreverchat/demo.js?v=146659ae" defer></script>
+<link rel="stylesheet" href="/foreverchat/foreverchat.css?v=3628fb9b">
+<script src="/foreverchat/demo.js?v=016110c5" defer></script>
 </head>
 <body>
 <!-- analytics-body:start -->
@@ -48,13 +48,13 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
       <h1>ForeverChat</h1>
       <p>Sorted chat tabs for WoW Forever. Loot, crafting, group, guild, friends and system messages each get their own tab, and General goes back to being a conversation.</p>
       <div class="cta"><a class="btn primary" href="https://www.curseforge.com/projects/1811600">Get it on CurseForge</a><a class="btn" href="#demo">Try the demo</a></div>
-      <p class="meta fc-meta">v0.5.0 · free · 6 languages · no setup</p>
+      <p class="meta fc-meta">v0.7.0 · free · 6 languages · no setup</p>
     </div>
     <div id="demo" class="fc-demo" aria-label="ForeverChat demo: click a tab">
       <div class="fc-tabs" role="tablist"></div>
       <div class="fc-lines" role="tabpanel" aria-live="polite"></div>
       <div class="fc-input"><span class="fc-say"></span><span class="fc-caret"></span></div>
-      <p class="fc-hint">Click a tab. The box at the bottom shows where you'd talk.</p>
+      <p class="fc-hint">Click a tab. The box at the bottom shows where you'd talk; Loot and Professions show the floating text.</p>
     </div>
   </div></div>
 
@@ -69,6 +69,18 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
       <div><span class="num">LOOT</span><h3>Drops and gold</h3><p>Mob and chest drops, looted gold, auction house sales, and gold in and out at vendors, the mailbox and the auction house.</p></div>
       <div><span class="num">PROFESSIONS</span><h3>Crafting and gathering</h3><p>Your crafts, skill-ups, fishing, mining and herbalism. Other players' "creates…" spam goes here too, or nowhere if you'd rather.</p></div>
       <div><span class="num">SYSTEM</span><h3>Game and server messages</h3><p>Achievements, XP, reputation, errors, friends coming online, and text other addons print.</p></div>
+    </div>
+  </div></section>
+
+  <section id="floating"><div class="wrap">
+    <p class="eyebrow">Floating text</p>
+    <h2>See what you just got</h2>
+    <p class="lead">Short text floats up and fades near the middle of the screen when you loot, and when your auctions sell. Quick repeats of the same item add up on one line.</p>
+    <div class="cols">
+      <div><span class="num">LOOT</span><h3>+38c, +Frilled Lichen x3</h3><p>Money and items from mobs, chests, fishing, herbs and ore, with the item's icon and quality color. Only your own loot.</p></div>
+      <div><span class="num">SOLD</span><h3>Sold: Linen Cloth · 7s each</h3><p>Wherever you are when it sells, with the price you listed it at (before the auction house cut).</p></div>
+      <div><span class="num">MORE</span><h3>Won, outbid, expired</h3><p>Every auction notice has its own checkbox, plus posted and cancelled if you want them.</p></div>
+      <div><span class="num">YOURS</span><h3>Your size, your spot</h3><p>A size slider in the settings, <code>/fchat move</code> to put it anywhere, and one switch to turn it all off.</p></div>
     </div>
   </div></section>
 

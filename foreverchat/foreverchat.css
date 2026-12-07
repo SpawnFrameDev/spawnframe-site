@@ -2,7 +2,7 @@
 .fc-meta { margin-top: 18px !important; font-size: 13px !important; color: var(--sf-text-pewter) !important; }
 code { font: 400 0.92em var(--sf-font-mono); color: var(--sf-text-ice); background: var(--sf-bg-slate); padding: 1px 6px; border-radius: 4px; }
 
-.fc-demo { background: var(--sf-bg-navy); border: 1px solid var(--sf-border); border-radius: 12px; padding: 14px;
+.fc-demo { position: relative; background: var(--sf-bg-navy); border: 1px solid var(--sf-border); border-radius: 12px; padding: 14px;
   box-shadow: 0 0 24px rgba(0, 229, 255, 0.12); min-width: 0; }
 .fc-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .fc-tab { font: 500 12px/1 var(--sf-font-mono); color: var(--sf-text-pewter); background: var(--sf-bg-abyssal); border: 1px solid var(--sf-border);
@@ -28,3 +28,11 @@ code { font: 400 0.92em var(--sf-font-mono); color: var(--sf-text-ice); backgrou
 .c-item { color: #1eff00; } .c-white { color: #ffffff; }
 
 @media (max-width: 820px) { .fc-demo { order: 2; } .fc-lines { height: 190px; } }
+
+/* floating text, like the addon's */
+.fc-float { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 2;
+  font: 700 18px/1.2 var(--sf-font-sans); text-shadow: 1px 1px 0 #000, 0 0 6px rgba(0, 0, 0, 0.8);
+  animation: fc-rise 2.4s ease-out forwards; }
+.fc-dim { color: #bbbbbb; }
+@keyframes fc-rise { 0% { transform: translateY(0); opacity: 1; } 55% { opacity: 1; } 100% { transform: translateY(-60px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fc-float { animation: fc-fade 2.4s forwards; } @keyframes fc-fade { 60% { opacity: 1; } 100% { opacity: 0; } } }
