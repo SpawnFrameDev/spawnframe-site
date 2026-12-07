@@ -14,8 +14,11 @@ const HOUSES = [
   ["US:Normal:Neutral", "Neutral", 0.15],
 ];
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "6"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "493f1385"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const TEMPLATE = "7"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "ca9af492"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const MOTION_V = "ea38704e"; // goldcraft/motion.css, kept in step by tools/stamp.py
+const MOTION_JS_V = "498f1042"; // /motion.js
+const MARKET_JS_V = "78e0ff4a"; // goldcraft/market.js
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
 const THIN = 5;
@@ -34,7 +37,7 @@ export async function onRequest(context) {
   const prof = parts.length ? BY_SLUG[parts[0]] : null;
 
   const cache = caches.default;
-  const key = new Request(url.origin + url.pathname + "?t=" + TEMPLATE + CSS_V);
+  const key = new Request(url.origin + url.pathname + "?t=" + TEMPLATE + CSS_V + MOTION_V + MOTION_JS_V + MARKET_JS_V);
   const hit = await cache.match(key);
   if (hit) {
     // the stored copy carries the server cache's 3 hours; browsers should always ask again
@@ -179,7 +182,7 @@ function movers(d, house) {
   const out = [];
   for (const [id, p] of Object.entries(d.prices[mk] || {})) {
     if (!(p.usual > 0) || p.days < 5 || p.qty < THIN || !(p.now > 0) || p.usual < 20 || !(p.perDay > 0)) continue;
-    out.push({ id, name: nameOf(d, id), now: p.now, usual: p.usual, ratio: p.now / p.usual });
+    out.push({ id, name: nameOf(d, id), now: p.now, usual: p.usual, ratio: p.now / p.usual, perDay: p.perDay });
   }
   const up = out.filter((x) => x.ratio >= 1.25).sort((a, b) => b.ratio - a.ratio).slice(0, 8);
   const down = out.filter((x) => x.ratio <= 0.8).sort((a, b) => a.ratio - b.ratio).slice(0, 8);
@@ -210,12 +213,27 @@ function ago(now, t) {
   return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
 }
 
-function houseStats(d) {
-  return `<div class="houses mk-houses">${HOUSES.map(([mk, label]) => {
-    const s = d.stats[mk] || {};
-    return `<div class="house ${HOUSE_CLASS[label]}"><b>${label}</b><span>${s.items ? s.items.toLocaleString("en-US") : 0} items priced<br>freshest scan ${ago(d.now, s.freshest)}<br>${s.players_week || 0} sharing this week</span></div>`;
+// The house a first-time visitor sees: the one most players shared this week (the likeliest to be
+// theirs), then the freshest scan (the likeliest to still be right). A remembered or linked house wins.
+function defaultHouse(d) {
+  const score = (mk) => { const s = d.stats[mk] || {}; return [s.players_week || 0, s.freshest || 0]; };
+  let best = HOUSES[0];
+  for (const h of HOUSES) {
+    const [p, f] = score(h[0]), [bp, bf] = score(best[0]);
+    if (p > bp || (p === bp && f > bf)) best = h;
+  }
+  return HOUSE_CLASS[best[1]];
+}
+
+// One tab per auction house; each shows its own numbers. Without JavaScript all three sections show.
+function houseTabs(d) {
+  const def = defaultHouse(d);
+  return `<div class="mk-tabs" role="tablist" aria-label="Auction house" data-default="${def}">${HOUSES.map(([mk, label]) => {
+    const s = d.stats[mk] || {}, k = HOUSE_CLASS[label];
+    return `<button type="button" role="tab" class="mk-tab ${k}" data-house="${k}" aria-controls="house-${k}"><b>${label}${k === def ? ' <span class="busy">most active</span>' : ""}</b><span>${s.players_week || 0} sharing · scan ${ago(d.now, s.freshest)} · ${s.items ? s.items.toLocaleString("en-US") : 0} items</span></button>`;
   }).join("")}</div>`;
 }
+const houseSection = (label, inner) => `<section class="mk-house ${HOUSE_CLASS[label]}" id="house-${HOUSE_CLASS[label]}" data-house="${HOUSE_CLASS[label]}" role="tabpanel"><h2>${label} auction house</h2>${inner}</section>`;
 
 function craftTable(rows, showProf) {
   if (!rows.length) return `<p class="dim">Not enough shared prices for this yet. They fill in as more players share.</p>`;
@@ -249,16 +267,17 @@ function sellerTable(rows) {
 }
 
 function moverList(m) {
-  const li = (x) => `<li>${esc(x.name)}: ${money(x.now)} <span class="dim">(usually ${money(x.usual)}, ${x.ratio >= 1 ? "+" : "−"}${Math.round(Math.abs(x.ratio - 1) * 100)}%)</span></li>`;
+  const li = (x) => `<li><b class="pct">${x.ratio >= 1 ? "+" : "−"}${Math.round(Math.abs(x.ratio - 1) * 100)}%</b><span class="it">${esc(x.name)}</span><span class="dim">now ${money(x.now)} · usually ${money(x.usual)} · sells ~${num(x.perDay)} a day</span></li>`;
   if (!m.up.length && !m.down.length) return `<p class="dim">Nothing far from its usual price.</p>`;
-  return `<div class="cols"><div><h4>Above usual</h4><ul>${m.up.map(li).join("") || "<li class=dim>none</li>"}</ul></div><div><h4>Below usual</h4><ul>${m.down.map(li).join("") || "<li class=dim>none</li>"}</ul></div></div>`;
+  return `<p class="dim mv-note">Compared with each item's usual price over the last 14 days. Check how many sell a day before you stock up.</p>
+<div class="cols movers"><div class="mv-sell"><h4><span class="arr">▲</span> Above usual <small>good time to sell</small></h4><ul>${m.up.map(li).join("") || "<li class=dim>none</li>"}</ul></div><div class="mv-buy"><h4><span class="arr">▼</span> Below usual <small>good time to buy</small></h4><ul>${m.down.map(li).join("") || "<li class=dim>none</li>"}</ul></div></div>`;
 }
 
 const METHOD = `<details class="method"><summary>How these numbers work</summary><p>Prices are shared by players who use the free <a href="/goldcraft/">GoldCraft Companion</a>: auction house data only, nothing about anyone. A price is from the last 3 days; "usually" is the median of the last 14 days, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured by comparing scans, with at least 2 hours of data. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day; crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
-function page({ title, description, canonical, h1, lead, body, now }) {
+function page({ title, description, canonical, h1, lead, body, now, prof }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -291,6 +310,9 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/goldcraft/goldcraft.css?v=2104ad33">
 <link rel="stylesheet" href="/goldcraft/market.css?v=${CSS_V}">
+<link rel="stylesheet" href="/goldcraft/motion.css?v=${MOTION_V}">
+<script src="/motion.js?v=${MOTION_JS_V}" defer></script>
+<script src="/goldcraft/market.js?v=${MARKET_JS_V}" defer></script>
 </head>
 <body>
 <!-- analytics-body:start -->
@@ -298,8 +320,12 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <!-- analytics-body:end -->
 <header class="top"><div class="wrap">
   <a class="mk-brand" href="/goldcraft/"><img src="/goldcraft/art/icon.webp" alt="" width="26" height="26"> GoldCraftForever</a>
-  <nav><a href="/goldcraft/market/">Today's market</a><a href="/goldcraft/start/">Getting started</a><a href="https://www.curseforge.com/wow/addons/goldcraftforever">CurseForge</a></nav>
+  <nav><a href="/goldcraft/">About</a><a href="/goldcraft/market/">Today's market</a><a href="/goldcraft/start/">Getting started</a></nav>
+  <a class="btn gold hdr" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download</a>
 </div></header>
+<nav class="mk-profs" aria-label="Market pages"><div class="wrap"><a class="ov${prof ? "" : " on"}" href="/goldcraft/market/"${prof ? "" : ' aria-current="page"'}>Overview</a><span class="sep" aria-hidden="true"></span><button type="button" class="scr l" aria-label="Scroll professions left" hidden>‹</button><div class="row">
+  ${PROFS.map((p) => `<a href="/goldcraft/market/${slug(p)}/"${p === prof ? ' class="on" aria-current="page"' : ""}>${esc(p)}</a>`).join("")}
+</div><button type="button" class="scr r" aria-label="Scroll professions right" hidden>›</button><label class="pick">Showing <select onchange="location.href=this.value"><option value="/goldcraft/market/"${prof ? "" : " selected"}>Overview: all professions</option>${PROFS.map((p) => `<option value="/goldcraft/market/${slug(p)}/"${p === prof ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label></div></nav>
 <main class="wrap market">
 <section class="hero mk-hero">
   <img class="crest-img" src="/goldcraft/art/emblem_market.webp" alt="" width="76" height="76">
@@ -311,8 +337,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 ${body}
 ${METHOD}
 <div class="note mk-cta"><p><strong>See this for your own characters, in game:</strong> what to craft with what you have, what to post where, and a daily plan. GoldCraftForever is free.</p>
-<div class="cta"><a class="btn gold" href="https://www.curseforge.com/wow/addons/goldcraftforever">Download on CurseForge</a> <a class="btn" href="/goldcraft/start/">Getting started</a> <a class="btn" href="/goldcraft/">About GoldCraftForever</a></div></div>
-<nav class="profs"><span>By profession</span>${PROFS.map((p) => `<a href="/goldcraft/market/${slug(p)}/">${esc(p)}</a>`).join("")}</nav>
+<div class="cta"><a class="btn gold" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download free on CurseForge</a> <a class="btn ghost" href="/goldcraft/">Take the tour</a></div></div>
 </main>
 <footer class="foot"><div class="wrap">
   <span>GoldCraftForever by SpawnFrame · Item names are from World of Warcraft. Not affiliated with Blizzard Entertainment.</span>
@@ -333,10 +358,9 @@ function overviewPage(d) {
       b.count++;
       if (!b.top || r.profit > b.top.profit) b.top = { ...r, house: h[1] };
     }
-    body += `<section class="mk-house ${HOUSE_CLASS[h[1]]}"><h2>${h[1]} auction house</h2>
+    body += houseSection(h[1], `<h3>Prices far from usual</h3>${moverList(movers(d, h))}
 <h3>Most profitable crafts</h3>${craftTable(top, true)}
-<h3>What sells most</h3>${sellerTable(sellers(d, h).slice(0, 12))}
-<h3>Prices far from usual</h3>${moverList(movers(d, h))}</section>`;
+<h3>What sells most</h3>${sellerTable(sellers(d, h).slice(0, 12))}`);
   }
   const profRows = Object.values(best).sort((a, b) => b.top.profit - a.top.profit);
   const profTable = profRows.length
@@ -349,8 +373,9 @@ function overviewPage(d) {
     description: "Today's most profitable crafts, best sellers and price moves at all three WoW Forever auction houses (Alliance, Horde, Neutral), from prices shared by GoldCraft Companion players. Updated every few hours.",
     canonical: "/goldcraft/market/",
     h1: "WoW Forever market today",
-    lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses, from prices shared by GoldCraft Companion players.</p>${houseStats(d)}`,
-    body: `<section class="mk-best"><h2>Best craft in each profession today</h2>${profTable}</section>` + body,
+    lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses, from prices shared by GoldCraft Companion players.</p>`,
+    body: `<section class="mk-best"><h2>Best craft in each profession today</h2>${profTable}</section>` + houseTabs(d) + body,
+    prof: null,
     now: d.now,
   });
 }
@@ -373,7 +398,7 @@ function professionPage(prof, d) {
       sec += `<h3>Most profitable ${esc(prof)} crafts</h3>${craftTable(selling, false)}
 <p class="dim">${all.length} ${esc(prof)} recipes priced here (all materials and the result have a recent price).</p>`;
     }
-    body += `<section class="mk-house ${HOUSE_CLASS[h[1]]}"><h2>${h[1]} auction house</h2>${sec}</section>`;
+    body += houseSection(h[1], sec);
   }
   // Titles in the words people search with (Search Console, 2026-12-03): "wow forever most profitable
   // cooking recipes", "make money with enchanting", "most profitable alchemy potions"
@@ -389,8 +414,9 @@ function professionPage(prof, d) {
     lead: (gather
       ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from prices shared by GoldCraft Companion players.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
       : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three auction houses from prices shared by GoldCraft Companion players. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
-      + `${houseStats(d)}${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
-    body,
+      + `${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
+    body: houseTabs(d) + body,
+    prof,
     now: d.now,
   });
 }
