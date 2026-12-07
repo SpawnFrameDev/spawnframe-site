@@ -38,7 +38,7 @@
 .top { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   background: rgba(20,13,8,0.82); transition: box-shadow .3s ease; }
 .top.scrolled { box-shadow: 0 8px 24px -12px rgba(0,0,0,0.8); }
-.top nav a { position: relative; }
+.top nav a, .gnav a { position: relative; }
 .top nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--gold);
   transform: scaleX(0); transform-origin: right; transition: transform .25s ease; }
 .top nav a:hover::after, .top nav a.on::after { transform: scaleX(1); transform-origin: left; }
@@ -83,7 +83,8 @@
 .btn.outline-gold { border-color: var(--gold-dim); color: var(--gold-bright); background: rgba(227,187,94,0.05); }
 .btn.outline-gold:hover { border-color: var(--gold); background: rgba(227,187,94,0.1); transform: translateY(-2px); }
 
-@media (max-width: 640px) { .top .btn.gold.hdr { display: none; } .band { text-align: center; justify-content: center; } }
+@media (max-width: 380px) { .top .btn.gold.hdr { display: none; } }
+@media (max-width: 640px) { .band { text-align: center; justify-content: center; } }
 
 /* People who turn motion off get the same page, still */
 @media (prefers-reduced-motion: reduce) {

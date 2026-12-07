@@ -12,6 +12,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
 </script>
 <script src="/consent.js?v=e08fabc7" defer></script>
+<script src="/events.js?v=ecfbf9dd" defer></script>
 <!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ForeverChat: sorted chat tabs for WoW Forever · SpawnFrame</title>
@@ -29,8 +30,8 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:image" content="https://spawnframe.dev/brand/icon-512.png">
 <meta property="og:type" content="website">
 <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=2021d4a5">
-<link rel="stylesheet" href="/sf-motion.css?v=ac9971db">
+<link rel="stylesheet" href="/styles.css?v=bd49973c">
+<link rel="stylesheet" href="/sf-motion.css?v=3f451d90">
 <script src="/motion.js?v=498f1042" defer></script>
 <link rel="stylesheet" href="/foreverchat/foreverchat.css?v=3628fb9b">
 <script src="/foreverchat/demo.js?v=016110c5" defer></script>
@@ -39,10 +40,13 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <!-- analytics-body:start -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K89J6D5Z" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- analytics-body:end -->
+<!-- header:start -->
 <header class="top"><div class="wrap">
-  <a class="brand" href="/" aria-label="SpawnFrame home"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="32" height="32"><span>SpawnFrame</span></a>
-  <div class="right"><nav class="nav"><a href="/#projects">Projects</a><a class="hide-sm" href="#tabs">The tabs</a><a class="hide-sm" href="#floating">Floating text</a><a href="mailto:hello@spawnframe.dev">Contact</a></nav><a class="btn primary hdr" href="https://www.curseforge.com/projects/1811600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download</a></div>
+  <a class="brand" href="/" aria-label="SpawnFrame home"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="30" height="30"><span>SpawnFrame</span></a>
+  <nav class="gnav" id="gnav" aria-label="Main"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/" class="on" aria-current="page">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a></nav>
+  <div class="hdr-r"><a class="btn primary hdr" href="https://www.curseforge.com/projects/1811600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download</a><button type="button" class="menu-btn" aria-expanded="false" aria-controls="gnav" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button></div>
 </div></header>
+<!-- header:end -->
 <main>
   <div class="hero"><div class="wrap">
     <div>
@@ -50,7 +54,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
       <h1>ForeverChat</h1>
       <p>Sorted chat tabs for WoW Forever. Loot, crafting, group, guild, friends and system messages each get their own tab, and General goes back to being a conversation.</p>
       <div class="cta"><a class="btn primary" href="https://www.curseforge.com/projects/1811600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download free on CurseForge</a><a class="btn" href="#demo">Try the demo</a></div>
-      <p class="meta fc-meta">v0.7.0 · free · 6 languages · no setup</p>
+      <p class="meta fc-meta">v<span data-v="foreverchat">0.7.0</span> · free · 6 languages · no setup</p>
     </div>
     <div id="demo" class="fc-demo" aria-label="ForeverChat demo: click a tab">
       <div class="fc-tabs" role="tablist"></div>
@@ -98,17 +102,19 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
     </div>
   </div></section>
 
-  <section><div class="wrap">
+  <section id="start"><div class="wrap">
     <p class="eyebrow">Get started</p>
     <h2>Install and log in</h2>
     <p class="lead">The tabs appear the first time you log in. Turn them on or off in Options › AddOns › ForeverChat, or type <code>/fchat</code>.</p>
     <div class="band"><div><b>Tidy chat in about a minute</b><span>Free, no setup: the tabs appear the first time you log in.</span></div><div class="acts"><a class="btn primary" href="https://www.curseforge.com/projects/1811600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download free</a><a class="btn" href="/goldcraft/">Also from SpawnFrame: GoldCraftForever</a></div></div>
   </div></section>
 </main>
+<!-- footer:start -->
 <footer class="foot"><div class="wrap">
   <div><a class="brand" href="/"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="28" height="28"><span>SpawnFrame</span></a><span class="tag">Where ideas take shape</span></div>
-  <nav><a href="/goldcraft/">GoldCraftForever</a><a href="/foreverchat/">ForeverChat</a><a href="/privacy/">Privacy</a><a href="/#support">Support</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
-  <div class="legal">© 2026 SpawnFrame. ForeverChat is not affiliated with or endorsed by Blizzard Entertainment.</div>
+  <nav aria-label="Footer"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="#" onclick="if(window.sfCookieChoice){sfCookieChoice()}return false">Cookie choice</a><a href="/#support">Tip jar</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
+  <div class="legal">© 2026 SpawnFrame. GoldCraftForever, the GoldCraft Companion and ForeverChat are not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and its item names belong to Blizzard.</div>
 </div></footer>
+<!-- footer:end -->
 </body>
 </html>

@@ -12,6 +12,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
 </script>
 <script src="/consent.js?v=e08fabc7" defer></script>
+<script src="/events.js?v=ecfbf9dd" defer></script>
 <!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Getting started · GoldCraftForever · SpawnFrame</title>
@@ -29,26 +30,29 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:image" content="https://spawnframe.dev/goldcraft/art/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=2104ad33">
-<link rel="stylesheet" href="/goldcraft/motion.css?v=ea38704e">
+<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=fc0eafc6">
+<link rel="stylesheet" href="/goldcraft/motion.css?v=1545940b">
 <script src="/motion.js?v=498f1042" defer></script>
-<link rel="stylesheet" href="/goldcraft/market.css?v=ca9af492">
+<link rel="stylesheet" href="/goldcraft/market.css?v=f4174c17">
 </head>
 <body>
 <!-- analytics-body:start -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K89J6D5Z" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- analytics-body:end -->
+<!-- header:start -->
 <header class="top"><div class="wrap">
-  <a class="mk-brand" href="/goldcraft/"><img src="/goldcraft/art/icon.webp" alt="" width="26" height="26"> GoldCraftForever</a>
-  <nav><a href="/goldcraft/market/">Today's market</a><a href="/goldcraft/start/">Getting started</a><a href="https://www.curseforge.com/wow/addons/goldcraftforever">CurseForge</a></nav>
+  <a class="brand" href="/" aria-label="SpawnFrame home"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="30" height="30"><span>SpawnFrame</span></a>
+  <nav class="gnav" id="gnav" aria-label="Main"><a href="/goldcraft/" class="on" aria-current="page">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a></nav>
+  <div class="hdr-r"><a class="btn gold hdr" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download</a><button type="button" class="menu-btn" aria-expanded="false" aria-controls="gnav" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button></div>
 </div></header>
+<!-- header:end -->
 <main class="wrap market"><article class="gc-prose">
 <section class="hero mk-hero"><img class="crest-img" src="/goldcraft/art/emblem_home.webp" alt="" width="76" height="76"><p class="crumbs"><a href="/goldcraft/">GoldCraftForever</a> › Getting started</p>
 <h1>Getting started</h1>
 <p class="updated">GoldCraftForever and the GoldCraft Companion · updated 27 November 2026</p></section>
 <p>GoldCraftForever is a free WoW Forever addon that tells you what actually sells at each of the three auction houses, and what to craft, sell or hold today. The GoldCraft Companion is an optional, free Windows app that keeps months of your data and shares auction house prices with other players, so every house stays fresh. <b>You don't need an account for either.</b></p>
 
-<h2>1. The addon</h2>
+<h2 id="addon">1. The addon</h2>
 <ol>
   <li><b>Install it</b> from <a href="https://www.curseforge.com/wow/addons/goldcraftforever">CurseForge</a> (the CurseForge app, or download and unzip into <code>World of Warcraft\_forever_\Interface\AddOns</code>), then log in.</li>
   <li>Type <code>/gcf</code> or click the minimap button. A short tutorial shows you around.</li>
@@ -56,7 +60,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <li><b>Open each profession window once,</b> so it knows your recipes, and open your mailbox after sales, so the ledger records them.</li>
 </ol>
 
-<h2>2. The Companion (optional)</h2>
+<h2 id="companion">2. The Companion (optional)</h2>
 <ol>
   <li><b>Download it</b> from the <a href="/goldcraft/#coming">GoldCraft page</a> and unzip it into a folder you'll keep, for example <code>Documents\GoldCraft Companion</code>. Run <code>GoldCraftCompanion.exe</code>.</li>
   <li><b>The Windows warning.</b> The app is new and not code-signed yet, so Windows shows <i>"Windows protected your PC"</i>. Click <b>More info</b>, then <b>Run anyway</b>. Some antivirus programs also flag new one-file apps by mistake. You can check the download is ours: its SHA-256 is listed next to the download button.</li>
@@ -66,7 +70,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <li>It lives in the system tray. Right-click it for <i>Start with Windows</i>. New versions show a banner with what's new; nothing installs until you click <i>Update</i>.</li>
 </ol>
 
-<h2>What's shared, and how to stop</h2>
+<h2 id="sharing">What's shared, and how to stop</h2>
 <ul>
   <li><b>Shared:</b> auction house prices, how many are listed, and sales estimates, per house. Never your characters, bags, gold, ledger or anything else about you.</li>
   <li><b>No account:</b> the Companion uses a random ID kept on your PC. Signing in by email is only for an optional private backup of your own data.</li>
@@ -74,7 +78,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <li>The details are on the <a href="/privacy/">privacy page</a>.</li>
 </ul>
 
-<h2>Report a problem</h2>
+<h2 id="report">Report a problem</h2>
 <p>Email <a href="mailto:hello@spawnframe.dev?subject=GoldCraft%20problem">hello@spawnframe.dev</a> or leave a comment on <a href="https://www.curseforge.com/wow/addons/goldcraftforever">CurseForge</a>. These make it quick to fix:</p>
 <ol>
   <li><b>What happened,</b> and what you expected instead.</li>
@@ -83,7 +87,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <li>A screenshot helps when it's about how something looks.</li>
 </ol>
 
-<h2>Known issues</h2>
+<h2 id="known">Known issues</h2>
 <ul>
   <li><b>The Windows warning</b> on the Companion appears until it's code-signed. See step 2 above.</li>
   <li><b>The first time,</b> the game needs a full restart (not just <code>/reload</code>) to load the Companion's data addon.</li>
@@ -91,9 +95,12 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <li><b>Other addons at the auction house:</b> if another addon docks a panel at the auction house's right edge, GoldCraftForever's buttons move to a row under it (Settings &rsaquo; Selling).</li>
 </ul>
 </article></main>
+<!-- footer:start -->
 <footer class="foot"><div class="wrap">
-  <span>GoldCraftForever by SpawnFrame · Not affiliated with Blizzard Entertainment.</span>
-  <nav><a href="/">SpawnFrame</a><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/market/">WoW Forever market</a><a href="/privacy/">Privacy</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
+  <div><a class="brand" href="/"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="28" height="28"><span>SpawnFrame</span></a><span class="tag">Where ideas take shape</span></div>
+  <nav aria-label="Footer"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="#" onclick="if(window.sfCookieChoice){sfCookieChoice()}return false">Cookie choice</a><a href="/#support">Tip jar</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
+  <div class="legal">© 2026 SpawnFrame. GoldCraftForever, the GoldCraft Companion and ForeverChat are not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and its item names belong to Blizzard.</div>
 </div></footer>
+<!-- footer:end -->
 </body>
 </html>
