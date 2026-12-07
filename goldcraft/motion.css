@@ -83,11 +83,6 @@
 .btn.outline-gold { border-color: var(--gold-dim); color: var(--gold-bright); background: rgba(227,187,94,0.05); }
 .btn.outline-gold:hover { border-color: var(--gold); background: rgba(227,187,94,0.1); transform: translateY(-2px); }
 
-/* ---- Preview banner (only on the preview copy) ---- */
-.preview-flag { position: fixed; left: 14px; bottom: 14px; z-index: 60; font: 12px/1.4 var(--mono); padding: 8px 12px; border-radius: 6px;
-  background: #120c07; border: 1px solid var(--gold-dim); color: var(--gold); }
-.preview-flag button { margin-left: 8px; font: inherit; color: var(--text); background: none; border: 1px solid var(--rim); border-radius: 4px; cursor: pointer; padding: 2px 6px; }
-
 @media (max-width: 640px) { .top .btn.gold.hdr { display: none; } .band { text-align: center; justify-content: center; } }
 
 /* People who turn motion off get the same page, still */

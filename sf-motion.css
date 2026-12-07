@@ -1,0 +1,66 @@
+/* SpawnFrame pages: calls to action and motion. Cyan still only for primary buttons, active states and focus.
+   Everything works, without animation, for people who turn motion off. */
+
+@view-transition { navigation: auto; }
+
+/* ---- Primary button: lift and a light that sweeps across ---- */
+.btn { transition: background .15s, border-color .15s, transform .18s ease, box-shadow .18s ease; }
+.btn.primary { position: relative; overflow: hidden; isolation: isolate; }
+.btn.primary svg { width: 17px; height: 17px; flex: none; transition: transform .25s ease; }
+.btn.primary::after { content: ""; position: absolute; inset: -2px; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%); transform: translateX(-120%); }
+.btn.primary:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -10px rgba(0,229,255,0.6); }
+.btn.primary:hover::after { transform: translateX(120%); transition: transform .7s ease; }
+.btn.primary:hover svg { transform: translateY(2px); }
+.btn.primary:active { transform: none; }
+.btn:not(.primary):hover { transform: translateY(-1px); }
+.hero .btn.primary { animation: sf-glow 3.2s ease-in-out 1.2s infinite; }
+.hero .btn.primary:hover { animation: none; }
+@keyframes sf-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0); } 50% { box-shadow: 0 0 26px 1px rgba(0,229,255,0.28); } }
+
+/* ---- Header: shadow, nav underline, and a Download button once the hero's is scrolled past ---- */
+.top { transition: box-shadow .3s ease; }
+.top.scrolled { box-shadow: 0 10px 28px -14px rgba(0,0,0,0.9); }
+.nav a { position: relative; transition: color .15s; }
+.nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px; background: var(--sf-accent-cyan);
+  transform: scaleX(0); transform-origin: right; transition: transform .25s ease; }
+.nav a:hover::after, .nav a.on::after { transform: scaleX(1); transform-origin: left; }
+.nav a.on { color: var(--sf-text-ice); }
+.top .btn.primary.hdr { height: 36px; font-size: 14px; padding: 0 13px; gap: 7px; margin-left: 22px; opacity: 0; transform: translateY(-6px); pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease, box-shadow .18s ease; }
+.top .btn.primary.hdr svg { width: 15px; height: 15px; }
+.top.show-dl .btn.primary.hdr { opacity: 1; transform: none; pointer-events: auto; }
+.top .right { display: flex; align-items: center; }
+
+/* ---- The hero mark floats, its glow breathes ---- */
+.hero .art { animation: sf-float 7s ease-in-out infinite; }
+@keyframes sf-float { 0%, 100% { transform: translateY(0); box-shadow: 0 0 24px rgba(0,229,255,0.18), inset 0 0 60px rgba(0,229,255,0.05); }
+  50% { transform: translateY(-8px); box-shadow: 0 0 36px rgba(0,229,255,0.26), inset 0 0 60px rgba(0,229,255,0.07); } }
+
+/* ---- Reveal as you scroll ---- */
+.js .rv { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 80ms); }
+.js .rv.in { opacity: 1; transform: none; }
+
+/* ---- Cards: lift, and a cyan light that follows the mouse ---- */
+.card, .cols > div { position: relative; overflow: hidden; }
+.card { transition: border-color .2s, transform .25s ease, box-shadow .25s ease; }
+.card::before, .cols > div::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(0,229,255,0.08), transparent 65%); }
+.card:hover { transform: translateY(-3px); border-color: #34497a; box-shadow: 0 18px 36px -20px rgba(0,0,0,0.9); }
+.card:hover::before, .cols > div:hover::before { opacity: 1; }
+.card > * { position: relative; }
+
+/* ---- A closing band, so the page doesn't end on a dead end ---- */
+.band { margin-top: 36px; padding: 26px 28px; border-radius: 12px; border: 1px solid var(--sf-border); display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  background: radial-gradient(520px 160px at 12% 0%, rgba(0,229,255,0.07), transparent 70%), var(--sf-bg-navy); }
+.band b { display: block; font: 600 20px/1.3 var(--sf-font-display); color: var(--sf-text-ice); }
+.band span { color: var(--sf-text-pewter); font-size: 15px; }
+.band .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 640px) { .top .btn.primary.hdr { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js .rv { opacity: 1; transform: none; }
+  @view-transition { navigation: none; }
+}
