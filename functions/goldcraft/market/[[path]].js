@@ -21,7 +21,7 @@ const TEMPLATE = "8"; // bump when the page design changes, so cached pages are 
 const CSS_V = "f4174c17"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
-const EVENTS_V = "ecfbf9dd"; // /events.js
+const EVENTS_V = "1bfba0b8"; // /events.js
 const MARKET_JS_V = "78e0ff4a"; // goldcraft/market.js
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
@@ -336,7 +336,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GoldCraftForever">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=fc0eafc6">
+<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=cff77642">
 <link rel="stylesheet" href="/goldcraft/market.css?v=${CSS_V}">
 <link rel="stylesheet" href="/goldcraft/motion.css?v=${MOTION_V}">
 <script src="/motion.js?v=${MOTION_JS_V}" defer></script>

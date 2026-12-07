@@ -26,6 +26,15 @@
     else if (/^\/goldcraft\/start\/|^\/help\//.test(h)) ev("help_click", { place: place(a), page: location.pathname });
   }, true);
 
+  // phone menu: close it on a link, a tap outside it, or Escape
+  function closeMenu() { var t = document.querySelector(".top.open"); if (!t) return; t.classList.remove("open"); var b = t.querySelector(".menu-btn"); if (b) b.setAttribute("aria-expanded", "false"); }
+  document.addEventListener("click", function (e) {
+    var t = document.querySelector(".top.open"); if (!t) return;
+    if (e.target.closest(".menu-btn")) return;
+    if (!e.target.closest(".gnav") || e.target.closest(".gnav a")) closeMenu();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
+
   // the GoldCraft tour: started (first step past the first), finished (reached the last step)
   var started = false, done = false;
   document.addEventListener("gcf-tour", function (e) {

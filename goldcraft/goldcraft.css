@@ -93,7 +93,7 @@ h2 .soon { font-size: 13px; vertical-align: middle; margin-left: 8px; }
 .top .brand, .foot .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font: 700 15px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
 .top .brand img { width: 28px; height: 28px; display: block; }
 .top .brand:hover { color: var(--gold-bright); }
-.gnav { display: flex; gap: 22px; }
+.top .gnav { display: flex; gap: 22px; }
 .gnav a.on { color: var(--gold-bright); }
 .hdr-r { display: flex; align-items: center; gap: 10px; }
 .menu-btn { display: none; align-items: center; gap: 8px; font: 600 14px var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--rim); border-radius: 6px; padding: 8px 12px; cursor: pointer; }
@@ -101,8 +101,8 @@ h2 .soon { font-size: 13px; vertical-align: middle; margin-left: 8px; }
 .menu-btn span::before, .menu-btn span::after { content: ""; position: absolute; left: 0; }
 .menu-btn span::before { top: -5px; } .menu-btn span::after { top: 5px; }
 @media (max-width: 900px) {
-  .gnav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; padding: 8px 24px 16px; background: rgba(20,13,8,0.97); border-bottom: 1px solid var(--rim); box-shadow: 0 16px 30px -18px #000; }
-  .gnav a { padding: 12px 0; font-size: 16px; border-bottom: 1px solid rgba(107,79,34,0.4); }
+  .top .gnav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; padding: 8px 24px 16px; background: rgba(20,13,8,0.97); border-bottom: 1px solid var(--rim); box-shadow: 0 16px 30px -18px #000; }
+  .top .gnav a { padding: 12px 0; font-size: 16px; border-bottom: 1px solid rgba(107,79,34,0.4); }
   .gnav a::after { display: none; }
   .top.open .gnav { display: flex; }
   .menu-btn { display: inline-flex; }
