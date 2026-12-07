@@ -17,7 +17,7 @@ const HOUSES = [
   ["US:Normal:Neutral", "Neutral", 0.15],
 ];
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "7"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "8"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "f4174c17"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
