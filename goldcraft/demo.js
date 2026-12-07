@@ -104,6 +104,26 @@
     });
     return h + "</table>";
   }
+  // 0.34: summary cards, action tags (the same words and colours everywhere), 14/30-day price lines
+  function cards(x, y, w, list) {
+    return '<div class="cards" style="left:' + x + "px;top:" + y + "px;width:" + w + 'px">' + list.map(function (c, i) {
+      return '<div class="card' + (i === 0 ? " lead" : "") + '"><div class="t">' + c[0] + '</div><div class="v">' + c[1] + '</div><div class="s">' + (c[2] || "") + "</div>" +
+        (c[3] != null ? '<div class="bar"><i style="width:' + Math.round(c[3] * 100) + '%"></i></div>' : "") + "</div>";
+    }).join("") + "</div>";
+  }
+  var TAGS = { Make: "make", Sell: "sell", Hold: "hold", Vendor: "vendor", Keep: "keep", Buy: "buy", Gather: "gather" };
+  function tag(v) { return '<span class="tag ' + TAGS[v] + '">' + v.toUpperCase() + "</span>"; }
+  function spark(vals, w, h, color) {
+    w = w || 52; h = h || 12;
+    var max = Math.max.apply(null, vals), min = Math.min.apply(null, vals), n = vals.length, pts = vals.map(function (v, i) {
+      return (i * (w - 2) / (n - 1) + 1).toFixed(1) + "," + (h - 1 - (v - min) / ((max - min) || 1) * (h - 2)).toFixed(1); }).join(" ");
+    var up = vals[n - 1] >= vals[0];
+    return '<svg class="spark" style="width:' + w + "px;height:" + h + 'px" viewBox="0 0 ' + w + " " + h + '"><polyline fill="none" stroke="' + (color || (up ? "#4cd65c" : "#ff6b5b")) +
+      '" stroke-width="1.3" points="' + pts + '"/></svg>';
+  }
+  function series(seed, n, base, swing) { var r = seeded(seed), out = []; for (var i = 0; i < n; i++) out.push(base * (1 - swing / 2 + r() * swing)); return out; }
+  // a column title with the 0.34 filter arrow
+  function fa(t) { return t + '<span class="fa">&#9662;</span>'; }
   function heading(t, extra) { return '<div class="hd">' + t + (extra || "") + "</div>"; }
   function tile(x, y, w, icon, name, sub, val, cap, extra) {
     return '<div class="tile" style="left:' + x + "px;top:" + y + "px;width:" + w + 'px"' + (extra || "") + ">" + ic(icon) + '<div class="n">' + name + '</div><div class="s">' + sub +
@@ -116,7 +136,7 @@
     { key: "market", title: "Market", em: "emblem_market" }, { key: "materials", title: "Materials" }, { key: "shopping", title: "Shopping" },
     { key: "budget", title: "Budget" }, { key: "bags", title: "Bags" }, { key: "ledger", title: "Ledger" }, { key: "friends", title: "Friends" }
   ];
-  var st = { sec: "home", page: "home", homeMode: "plan", market: "tin", recipe: 0, prof: "Alchemy", marketView: "all" };
+  var st = { sec: "home", page: "home", homeMode: "plan", market: "tin", recipe: 0, prof: "Alchemy", marketView: "all", item: null, panel: true, aucTab: "sale" };
 
   function sideEntry(icon, label, note, on, go, dim) {
     return '<div class="se' + (on ? " on" : "") + (dim ? " dim" : "") + '"' + (go ? ' data-go="' + go + '"' : "") + ">" + ic(icon, dim ? "dim" : "") + "<span>" + label + "</span>" +
@@ -147,90 +167,56 @@
       ' Horde <span class="g">3 hr ago</span>&nbsp;&nbsp; ' + ic("neutral") + ' Neutral <span class="h">1 hr ago</span></div>' + btn("Scan AH", "off") + '<div class="grip"></div>';
   }
 
-  // ---------- Home (UI/Tabs/HomeTab.lua) ----------
+  // ---------- Home (UI/Tabs/HomeTab.lua, 0.34) ----------
   var PLAN = [
     { ph: "At the auction house" },
     { done: true, t: "Scan the Alliance auction house", g: " (last scan 12 min ago)" },
     { done: true, t: "Post 14 Silverleaf at Alliance", g: " (32% above usual, about 11s each)" },
     { t: "Buy 18 Swiftthistle at Neutral", g: " (up to 3s each, about 50s)", act: "Search" },
-    { t: "Buy 40 Rosecap at Neutral", g: " (up to 10s each, about 4.1g)", act: "Search" },
     { t: "Buy 9 Empty Vial from a vendor", g: " (about 16s)" },
     { ph: "Crafting" },
     { t: "Get 6 Silverleaf from your other characters", g: " (mail or bank)" },
-    { t: "Craft 20 x Elixir of Minor Agility", g: " (", gain: 6100, g2: " over selling the materials)" },
-    { t: "Craft 20 x Magenta Dye", g: " (", gain: 7100, g2: " over selling the materials)" },
+    { t: "Craft 20 x Elixir of Minor Agility", g: " (", gain: 6100, g2: " over selling the materials)", act: "Craft" },
+    { t: "Craft 20 x Magenta Dye", g: " (", gain: 7100, g2: " over selling the materials)", act: "Craft" },
     { ph: "Back at the auction house" },
     { t: "Post 20 Elixir of Minor Agility at Alliance", g: " (sells about 741 a day, about 6s each)", act: "Post" },
     { t: "Post 20 Magenta Dye at Alliance", g: " (sells about 390 a day, about 25s each)", act: "Post" }
   ];
   function home() {
-    var W = 894, tw = (W - 24) / 4, h = "";
-    h += at(2, 2, '<span class="g">Server 20:14 · your time 20:14</span><span class="d">&nbsp;&nbsp; New day in 3h 46m (server midnight)</span>', "font-size:10.5px");
-    h += at(W - 120 - 8 - 120, 4, '<span class="d sm">Last export 2d ago</span>', "width:120px;text-align:right") + at(W - 120, 0, btn("Export for AI", "", 120));
-    h += at(2, 26, "Played 2.4 h today vs 3.1 h yesterday. You earned 7.7g per hour played vs 3.9g — <span class=gr>better</span>.", "color:var(--gold);width:" + W + "px");
-    h += at(2, 44, '<span class="d">Set a daily or weekly gold goal in Settings (or /gcf goal 2g 10g) to track it here.</span>', "font-size:10.5px");
-    var tiles = [["Played", "2.4 h", 'Yesterday 3.1 h  ·  avg day 2.2 h', "Money-making today 1.3 h, avg 1.1 h"],
-      ["Net gold", '<span class="gr">+18.4g</span>', 'Yesterday <span class=gr>+12.1g</span>  ·  avg day <span class=gr>+9.6g</span>', "37 sold today, avg 22"],
-      ["Per hour played", "7.7g", "Yesterday 3.9g  ·  avg day 4.4g", 'vs yesterday <span class=gr>(+97%)</span>  vs avg <span class=gr>(+75%)</span>'],
-      ["Per money-making hour", "14.2g", "Yesterday 8.1g  ·  avg day 9.3g", 'vs yesterday <span class=gr>(+75%)</span>  vs avg <span class=gr>(+53%)</span>']];
-    h += '<div id="home-tiles">';
-    tiles.forEach(function (t, i) {
-      h += '<div class="pnl" style="left:' + (i * (tw + 8)) + 'px;top:62px;width:' + tw + 'px;height:78px"><div class="t">' + t[0] + '</div><div class="bg">' + t[1] + '</div><div class="s1">' + t[2] + '</div><div class="s2">' + t[3] + "</div></div>";
+    var W = 894, h = "";
+    h += '<div id="home-tiles">' + cards(0, 0, W, [
+      ["Today's plan brings in", SG(126000, true), "12 steps, about 30 min, uses 4.6g of your 42.2g", 2 / 12],
+      ["Today so far", SG(184200, true), "37 sold · 2.4 h played · 7.7g an hour"],
+      ["Your usual day", SG(96000, true), "22 sold · 2.2 h · 4.4g an hour"],
+      ["Gold goal: 100g this week", "86.4g", "account worth · 3 days to go", 0.86]]) + "</div>";
+    var cw = 560, rx = cw + 14, rw = W - rx;
+    h += '<div id="home-plan">' + at(0, 86, '<span class="g">Today\'s plan</span>&nbsp; <span class="d sm">2 of 12 done · steps tick themselves off</span>') + at(cw - 80, 82, btn("New plan", "", 80));
+    var y = 106;
+    PLAN.forEach(function (p, idx) {
+      if (p.ph) { h += at(0, y + 2, '<span class="g sm">' + p.ph + "</span>"); y += 18; return; }
+      var text = p.t + '<span class="d">' + p.g + (p.gain ? "</span>" + SG(p.gain, true) + '<span class="d">' + p.g2 : "") + "</span>";
+      if (p.done) text = '<span class="d">' + (p.t + p.g) + "</span>";
+      h += '<div class="plan-row' + (idx % 2 ? " z" : "") + '" style="top:' + y + "px;width:" + cw + 'px">' + chk("", p.done) + '<span style="margin-left:6px;white-space:nowrap;overflow:hidden">' + text + "</span>" + (p.act ? btn(p.act, "", 56) : "") + "</div>";
+      y += 20;
     });
     h += "</div>";
-    var cw = Math.floor(W * 0.58);
-    h += at(2, 152, 'This week<span class="d">  line: net gold per day   </span><span style="color:#73cc59">bars: hours played</span>', "color:var(--gold)");
-    h += '<div class="chart" style="left:0;top:168px;width:' + cw + 'px;height:160px">' + weekChart(cw, 160) + "</div>";
-    h += at(cw + 12, 152, "Week's best", "color:var(--gold)");
-    var best = [["Your top seller (material):", " Swiftness Potion " + M(40502) + ' <span class="d">(87 sold)</span>'],
-      ["Your top seller (crafted):", " Cerulean Dye " + M(205136) + ' <span class="d">(34 sold)</span>'],
-      ["Account worth:", " 86.4g " + '<span class="d">(gold 67.1g, items 19.3g)</span> <span class=gr>+12.8g</span>'],
-      ["Spent outside the market:", " 6.7g " + '<span class="d">(training 4.6g, flights 1g)</span>'],
-      ["Your strongest market:", ' Cloth <span class="d">(100% sold, 30 days)</span>'],
-      ["Fastest seller you can make:", ' Crafted Light Shot <span class="d">(22163 a day)</span>'],
-      ["Best recipe right now:", " Elixir of Minor Agility 22.9g/h"],
-      ["Biggest staple move:", ' Blue Dragonscale <span class=rd>-68%</span> <span class="d">vs its 30 days</span>']];
-    h += '<div id="home-best">';
-    best.forEach(function (b, i) { h += at(cw + 12, 168 + 2 + i * 20, '<span class="g">' + b[0] + "</span>" + b[1], "font-size:10.5px;width:" + (W - cw - 14) + "px;white-space:nowrap;overflow:hidden"); });
+    h += '<div id="home-best">' + at(rx, 86, '<span class="g">Net gold a day</span><span class="d sm">&nbsp; this week</span>');
+    h += '<div class="chart" style="left:' + rx + 'px;top:104px;width:' + rw + 'px;height:150px">' + netChart(rw, 150) + "</div>";
+    h += at(rx, 266, '<span class="g">This week\'s best</span>');
+    var best = [["cerulean", "Top seller", "Cerulean Dye " + MS(205136)], ["swiftness", "Most sold", "Swiftness Potion · 87"], ["freeaction", "Best recipe now", "Free Action Potion 23.9g/h"], ["kingsblood", "Sell now", "Kingsblood +31% at Alliance"]];
+    best.forEach(function (b, i) { h += '<div class="besttile" style="left:' + (rx + (i % 2) * (rw / 2 + 3)) + "px;top:" + (286 + Math.floor(i / 2) * 50) + "px;width:" + (rw / 2 - 3) + 'px">' + ic(b[0]) + '<div class="n">' + b[1] + '</div><div class="s">' + b[2] + "</div></div>"; });
     h += "</div>";
-    var py = 336;
-    h += '<div id="home-plan">';
-    h += at(0, py, btn("Today's plan", st.homeMode === "plan" ? "off" : "", 90) + " " + btn("Ideas", st.homeMode === "ideas" ? "off" : "", 60), "display:flex;gap:4px");
-    if (st.homeMode === "plan") {
-      h += at(164, py + 4, '<span class="g">2/12</span>&nbsp; <span class="d">12 steps, about 30 min, expect </span>' + SG(126000, true) + '<span class="d"> profit, 1.1g from selling what you hold, uses 4.6g of your 42.2g.  Today so far: </span>' + SG(184200, true),
-        "font-size:10.5px;width:" + (W - 164 - 90) + "px;white-space:nowrap;overflow:hidden");
-      h += at(W - 80, py, btn("New plan", "", 80));
-      var y = py + 28, fit = 12, shown = PLAN.slice(0, fit);
-      shown.forEach(function (p, idx) {
-        var more = idx === fit - 1 ? '<span class="d">   (scroll for ' + (PLAN.length - fit) + " more)</span>" : "";
-        if (p.ph) { h += at(0, y, '<span class="g">' + p.ph + "</span>" + more); y += 18; return; }
-        var text = p.t + '<span class="d">' + p.g + (p.gain ? "</span>" + SG(p.gain, true) + '<span class="d">' + p.g2 : "") + "</span>";
-        if (p.done) text = '<span class="d">' + (p.t + p.g + (p.gain ? "+" + shortText(p.gain) + p.g2 : "")) + "</span>";
-        h += at(0, y, chk("", p.done) + '<span style="margin-left:6px">' + text + more + "</span>", "display:flex;align-items:center;width:" + (W - 70) + "px");
-        if (p.act) h += at(W - 60, y - 1, btn(p.act, "", 60), "height:18px");
-        y += 18;
-      });
-    } else {
-      var ideas = ["Buy 40 Linen Cloth at Neutral for 7s 10c, resell at Alliance: <span class=gr>+2s 40c</span> each, about 140 sell a day",
-        "1 more Copper Bar unlocks 3 profitable recipes", "Your Kingsblood is 31% above usual at Alliance: a good time to sell 28",
-        "Free Action Potion is listed 22% under its usual price at Neutral (alert)", "Briarthorn at Neutral sells for less than a vendor pays: buy 12, +4s each"];
-      ideas.forEach(function (t, i) { h += at(0, py + 28 + i * 18, '<span class="g">' + (i + 1) + ".</span> " + t); });
-    }
-    h += "</div>";
-    h += at(2, 588, '<span class="g">Gold on all characters</span>&nbsp; ' + M(670512), "font-size:10.5px");
+    h += at(rx, 400, '<span class="g sm">Gold on all characters</span>&nbsp; ' + M(670512), "font-size:10.5px");
     return h;
   }
-  function weekChart(w, h) {
-    var net = [3.1, -1.2, 9.6, 4.3, 7.8, 12.1, 18.4], hrs = [2.0, 0.4, 3.1, 1.2, 2.4, 3.1, 2.4], avg = 7.7, days = ["Nov 18", "", "", "", "", "", "Nov 24"];
-    var L = 36, R = 34, T = 14, B = 18, max = 20, min = -2, s = "", n = net.length;
-    var x = function (i) { return L + i * (w - L - R) / (n - 1); }, y = function (v) { return T + (max - v) / (max - min) * (h - T - B); };
-    hrs.forEach(function (v, i) { var bh = v / 3.5 * (h - T - B); s += '<rect x="' + (x(i) - 9) + '" y="' + (h - B - bh) + '" width="18" height="' + bh + '" fill="#2f7a2a" opacity="0.85"/>'; });
-    s += '<polyline fill="none" stroke="#8c8c8c" stroke-width="1.5" points="' + net.map(function (v, i) { return x(i) + "," + y(avg); }).join(" ") + '"/>';
-    net.forEach(function (v, i) { s += '<rect x="' + (x(i) - 2.5) + '" y="' + (y(avg) - 2.5) + '" width="5" height="5" fill="#8c8c8c"/>'; });
-    s += '<polyline fill="none" stroke="#ffd100" stroke-width="2" points="' + net.map(function (v, i) { return x(i) + "," + y(v); }).join(" ") + '"/>';
-    net.forEach(function (v, i) { s += '<rect x="' + (x(i) - 3) + '" y="' + (y(v) - 3) + '" width="6" height="6" fill="#ffd100"/>'; });
-    s += '<text x="4" y="' + (y(18.4) + 4) + '" fill="#fff" font-size="10">18.4g</text><text x="4" y="' + (h - B + 2) + '" fill="#fff" font-size="10">0c</text>';
-    s += '<text x="' + (w - 4) + '" y="' + (T + 8) + '" fill="#73cc59" font-size="10" text-anchor="end">3.1</text><text x="' + (w - 4) + '" y="' + (T + 20) + '" fill="#73cc59" font-size="10" text-anchor="end">h</text>';
+  // signed bars: green days up, red days down (0.34's Chart with data.signed)
+  function netChart(w, h) {
+    var net = [3.1, -1.2, 9.6, 4.3, 7.8, 12.1, 18.4], days = ["Nov 30", "", "", "", "", "", "Dec 6"], n = net.length;
+    var L = 34, R = 8, T = 10, B = 18, max = 20, min = -4, s = "";
+    var x = function (i) { return L + (i + 0.5) * (w - L - R) / n; }, y = function (v) { return T + (max - v) / (max - min) * (h - T - B); };
+    s += '<line x1="' + L + '" x2="' + (w - R) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#666" stroke-width="1"/>';
+    net.forEach(function (v, i) { var a = y(Math.max(v, 0)), b = y(Math.min(v, 0)); s += '<rect x="' + (x(i) - 11) + '" y="' + a + '" width="22" height="' + (b - a) + '" fill="' + (v >= 0 ? "#3fae4a" : "#c9443a") + '" opacity="0.8"/>'; });
+    s += '<text x="4" y="' + (y(18) + 4) + '" fill="#fff" font-size="10">18g</text><text x="4" y="' + (y(0) + 4) + '" fill="#fff" font-size="10">0</text>';
     s += '<text x="' + x(0) + '" y="' + (h - 4) + '" fill="#fff" font-size="10" text-anchor="middle">' + days[0] + '</text><text x="' + x(n - 1) + '" y="' + (h - 4) + '" fill="#fff" font-size="10" text-anchor="middle">' + days[6] + "</text>";
     return '<svg viewBox="0 0 ' + w + " " + h + '">' + s + "</svg>";
   }
@@ -332,20 +318,27 @@
     { k: "boarmeat", now: 30, usual: 30, ch: "0%", day: 4831, listed: 4831, farm: "14s" }, { k: "agate", now: 700, usual: 700, ch: "0%", day: 337, listed: 337, farm: "13s" },
     { k: "murloc", now: 40, usual: 23, ch: "+74%", day: 403, listed: 403, farm: "10s" }, { k: "peacebloom", now: 30, usual: 44, ch: "-32%", day: 5664, listed: 9066, farm: "8s" }
   ];
+  // panel open = the content gets 300 narrower (UI/ItemPanel.lua)
+  var PANEL_PAGES = { market: 1, materials: 1, shopping: 1, bags: 1 };
+  function panelOn() { return !!(st.item && st.panel && PANEL_PAGES[st.page]); }
   function market() {
-    var W = 894, h = "";
-    h += at(0, 0, search("Find an item...", 140) + btn("All crafting items  v", "", 150) + btn("Alliance  v", "", 100) + chk("Farmable only", true), "display:flex;gap:10px;align-items:center");
-    h += at(0, 26, '<span class="d">Farming view: gather it and sell it as is. Rates come only from your own focused gathering (and friends\'), outside dungeons.</span>', "font-size:10.5px");
-    h += '<div id="mk-table">' + at(0, 42, table([["Item", null, "l"], ["Price now", 76], ["Usual", 62], ["Change", 62], ["Trend", 56], ["Sells/day", 70], ["Listed", 62], ["Farm/hour v", 78]],
-      MK.map(function (m) {
+    var W = 894 - (panelOn() ? 300 : 0), h = "", wide = !panelOn();
+    h += at(0, 0, search("Find an item...", 140) + btn("All crafting items  v", "", 150) + btn("Alliance  v", "", 100) + (wide ? chk("Farmable only", false) : ""), "display:flex;gap:10px;align-items:center");
+    h += at(0, 26, '<span class="d">Click an item for its chart and the item panel. Double-click it while the auction house is open to search for it.</span>', "font-size:10.5px;width:" + W + "px;white-space:nowrap;overflow:hidden");
+    var cols = [["Item", null, "l"], [fa("Price now"), 76], ["Usual", 62], ["Trend", 64], [fa("Sells/day"), 70], [fa("Gold/day") + " v", 80]];
+    if (wide) cols.splice(3, 0, [fa("Change"), 62]), cols.push(["Listed", 62]);
+    var rows = MK.slice().sort(function (a, b) { return b.now * b.day - a.now * a.day; });
+    h += '<div id="mk-table">' + at(0, 42, table(cols, rows.map(function (m, idx) {
         var c = m.ch.charAt(0) === "+" ? "gr" : m.ch.charAt(0) === "-" ? "rd" : "d";
-        return { cls: "k" + (m.k === st.market ? " sel" : ""), data: 'data-item="' + m.k + '"', cells: [it(m.k), M(m.now) + ' <span class="d">A</span>', M(m.usual), '<span class="' + c + '">' + m.ch + "</span>", '<span class="d">-</span>', m.day, m.listed, '<span class="gr">' + m.farm + "</span>"] };
+        var cells = [it(m.k), M(m.now) + ' <span class="d">A</span>', M(m.usual), spark(series(m.now + m.day, 14, m.usual, 0.5).concat([m.now])), m.day, MS(Math.round(m.now * 0.95 * m.day * 0.2))];
+        if (wide) cells.splice(3, 0, '<span class="' + c + '">' + m.ch + "</span>"), cells.push(m.listed);
+        return { cls: "k" + (m.k === st.market ? " sel" : idx % 2 ? " stripe" : ""), data: 'data-item="' + m.k + '"', cells: cells };
       })), "width:" + W + "px") + "</div>";
-    var m = MK.filter(function (x) { return x.k === st.market; })[0];
-    h += '<div id="mk-chart">' + at(0, 222, '<span class="g">' + NAME[m.k] + '</span>&nbsp;&nbsp; <span class="d">price per item:</span> <span style="color:#5b8cff">Alliance</span>&nbsp; <span class="g">Neutral</span>&nbsp;&nbsp; <span style="color:#73cc59">bars: sold per day (your houses)</span>');
-    h += at(W - 200, 218, btn("Rule: none", "", 96) + " " + btn("Alert...", "", 96), "display:flex;gap:6px");
+    var m = MK.filter(function (x) { return x.k === st.market; })[0] || MK[0];
+    h += '<div id="mk-chart">' + at(0, 222, '<span class="g">' + NAME[m.k] + '</span>&nbsp;&nbsp; <span class="d">price per item:</span> <span style="color:#5b8cff">Alliance</span>&nbsp; <span class="g">Neutral</span>&nbsp;&nbsp; <span style="color:#73cc59">bars: sold per day</span>', "white-space:nowrap");
+    if (wide) h += at(W - 200, 218, btn("Rule: none", "", 96) + " " + btn("Alert...", "", 96), "display:flex;gap:6px");
     h += '<div class="chart" style="left:0;top:244px;width:' + W + 'px;height:300px">' + priceChart(m, W, 300) + "</div>";
-    h += at(0, 550, '<span class="sm">Alliance: sells about ' + Math.round(m.day / 24) + '/hour, ' + m.day + '/day, ' + m.day * 7 + '/week&nbsp;&nbsp; Neutral: sells about 36/hour, 875/day, 6125/week (capped at what\'s listed)&nbsp;&nbsp; You gather 28 an hour in Westfall.</span>', "white-space:nowrap") + "</div>";
+    h += at(0, 550, '<span class="sm">Alliance: sells about ' + Math.round(m.day / 24) + '/hour, ' + m.day + '/day, ' + m.day * 7 + "/week</span>", "white-space:nowrap") + "</div>";
     return h;
   }
   function seeded(s) { return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
@@ -367,30 +360,27 @@
     return '<svg viewBox="0 0 ' + w + " " + h + '">' + s + "</svg>";
   }
 
-  // ---------- Materials (UI/Tabs/MaterialsTab.lua) ----------
+  // ---------- Materials (UI/Tabs/MaterialsTab.lua, 0.34 tags) ----------
   function materials() {
-    var W = 1096, rows = [
-      ["ribs", 2, 1, 200, "Neutral", 400, 800, '<span class="gr">COOK</span> -&gt; Dry Pork Ribs'], ["briarthorn", 6, 2, 9100, "Alliance", 2900, 17000, '<span class="gr">BREW</span> -&gt; Swiftness Potion'],
-      ["bruiseweed", 9, 0, 9700, "Alliance", 0, 900, '<span class="gr">SELL (AH)</span>'], ["clam", 8, 0, 2700, "Alliance", 0, 200, '<span class="g">HOLD</span> <span class="d">(price dip)</span>'],
-      ["coarsestone", 12, 0, 7400, "Alliance", 0, 900, '<span class="gr">SELL (AH)</span>'], ["copperbar", 1, 0, 100, "Alliance", 0, 100, '<span class="g">SAVE UP</span>'],
-      ["copper", 22, 0, 9700, "Alliance", 0, 2100, '<span class="gr">SELL (AH)</span>'], ["coyote", 1, 0, 400, "Alliance", 0, 400, '<span class="g">HOLD</span> <span class="d">(price dip)</span>'],
-      ["spidermeat", 1, 0, 5000, "Vendor", 0, 5000, '<span class="gr">SELL (vendor)</span>'], ["earthroot", 7, 1, 7900, "Alliance", 400, 2700, '<span class="gr">BREW</span> -&gt; Elixir of Minor Strength'],
-      ["vial", 12, 13, 4900, "Neutral", 2800, 34000, '<span class="gr">BREW</span> -&gt; Swiftness Potion'], ["fireoil", 46, 0, 4000, "Neutral", 0, 1900, '<span class="g">SAVE UP</span>'],
-      ["lichen", 1, 1, 2800, "Alliance", 3000, 2800, '<span class="gr">SELL (AH)</span>'], ["gravemoss", 3, 0, 300, "Neutral", 0, 900, '<span class="gr">SELL (AH)</span>'],
-      ["healpot", 1, 0, 100, "Alliance", 0, 100, '<span class="g">SAVE UP</span>'], ["milk", 30, 0, 2500, "Alliance", 0, 800, '<span class="gr">SELL (AH)</span>'],
-      ["kingsblood", 28, 0, 9900, "Alliance", 0, 2800, '<span class="g">HOLD</span> <span class="d">(price dip)</span>'], ["essence", 3, 0, 200, "Neutral", 0, 500, '<span class="gr">SELL (AH)</span>'],
-      ["manapot", 9, 0, 200, "Alliance", 0, 1600, '<span class="gr">SELL (AH)</span>'], ["liferoot", 2, 0, 300, "Neutral", 0, 500, '<span class="g">SAVE UP</span>'],
-      ["lighthide", 2, 0, 400, "Alliance", 0, 700, '<span class="gr">SELL (AH)</span>']];
-    var h = at(56, 0, search("Find a material...", 172) + chk("Only learned", true) + chk("Beats selling only", true), "display:flex;gap:16px;align-items:center");
-    h += at(0, 24, '<span class="g">Crafting materials your characters have</span>') + at(0, 40, '<span class="d">Click a material for everything it makes. Shift-click an item in your bags while typing in the box to jump to it.</span>', "font-size:10.5px");
-    h += '<div id="mat-table">' + at(0, 58, table([["Material ^", null, "l"], ["You have", 70], ["Recipes", 60], ["Sell one for", 110], ["Best craft", 80], ["Yours worth", 80], ["Do this", 260, "l"]],
-      rows.map(function (r) { return [it(r[0]), '<span class="gr">' + r[1] + "</span>", r[2], M(r[3]) + ' <span class="d">' + r[4] + "</span>", r[5] ? M(r[5]) : '<span class="d">-</span>', MS(r[6]), r[7]]; })), "width:" + W + "px") + "</div>";
+    var W = 1096 - (panelOn() ? 300 : 0), rows = [
+      ["briarthorn", 6, 2, 9100, "Alliance", 2900, 17000, "Make", "Swiftness Potion"], ["swiftthistle", 7, 3, 300, "Neutral", 500, 2100, "Make", "Elixir of Minor Agility"],
+      ["kingsblood", 28, 0, 9900, "Alliance", 0, 2800, "Hold", "price dip"], ["bruiseweed", 9, 0, 9700, "Alliance", 0, 900, "Sell", "Alliance AH"],
+      ["earthroot", 7, 1, 7900, "Alliance", 400, 2700, "Make", "Elixir of Minor Strength"], ["vial", 12, 13, 4900, "Neutral", 2800, 34000, "Make", "Swiftness Potion"],
+      ["coarsestone", 12, 0, 7400, "Alliance", 0, 900, "Sell", "Alliance AH"], ["clam", 8, 0, 2700, "Alliance", 0, 200, "Hold", "price dip"],
+      ["copper", 22, 0, 9700, "Alliance", 0, 2100, "Sell", "Alliance AH"], ["spidermeat", 1, 0, 5000, "Vendor", 0, 5000, "Vendor", "a vendor pays more"],
+      ["lichen", 1, 1, 2800, "Alliance", 3000, 2800, "Sell", "Alliance AH"], ["milk", 30, 0, 2500, "Alliance", 0, 800, "Sell", "Alliance AH"],
+      ["peacebloom", 8, 4, 3000, "Alliance", 4400, 2400, "Make", "Elixir of Minor Agility"], ["fireoil", 1, 0, 4000, "Neutral", 0, 1900, "Keep", "yours to use"]];
+    var h = '<div id="mat-cards">' + cards(0, 0, W, [["Worth crafted", MS(61000), "6 materials beat selling"], ["Worth sold", MS(48000), "best house after the cut"], ["Hold for now", "2", "prices in a dip"], ["Materials", "68", "on 3 characters"]]) + "</div>";
+    h += at(0, 84, search("Find a material...", 172) + chk("Only learned", true) + chk("Beats selling only", false), "display:flex;gap:16px;align-items:center");
+    h += '<div id="mat-table">' + at(0, 110, table([["Material ^", null, "l"], [fa("You have"), 70], ["Recipes", 60], [fa("Sell one for"), 110], ["Best craft", 80], [fa("Yours worth"), 84], [fa("Do this"), W > 900 ? 260 : 210, "l"]],
+      rows.map(function (r, i) { return { cls: "k" + (st.item === r[0] && st.page === "materials" ? " sel" : i % 2 ? " stripe" : ""), data: 'data-item="' + r[0] + '"',
+        cells: [it(r[0]), '<span class="gr">' + r[1] + "</span>", r[2], M(r[3]) + ' <span class="d">' + r[4] + "</span>", r[5] ? M(r[5]) : '<span class="d">-</span>', MS(r[6]), tag(r[7]) + '<span class="d">' + r[8] + "</span>"] }; })), "width:" + W + "px") + "</div>";
     return h;
   }
 
   // ---------- Shopping (UI/Tabs/ShoppingTab.lua) ----------
   function shopping() {
-    var W = 1096, h = "";
+    var W = 1096 - (panelOn() ? 300 : 0), h = "";
     h += '<div id="shop-queue">' + at(0, 2, '<span class="g">Crafting queue</span>&nbsp;&nbsp; <span class="sm">3 crafts of 2 recipes.  Materials ' + MS(15400) + ', sells for ' + MS(41000) + ", profit " + SG(25600, true) + "</span>");
     h += at(W - 300, 0, btn("-1", "", 30) + btn("+1", "", 30) + btn("+5", "", 30) + btn("Remove", "", 84) + btn("Clear all", "", 84), "display:flex;gap:6px");
     h += at(0, 26, table([["Queued recipe ^", null, "l"], ["Profession", 110, "l"], ["How many", 70], ["Who can craft", 170, "l"], ["Cost", 70], ["Profit", 70]],
@@ -398,8 +388,8 @@
     h += '<div id="shop-list">' + at(0, 190, '<span class="g">Shopping list</span>&nbsp;&nbsp; <span class="sm">2 of 4 materials still needed. Buying costs about ' + MS(1400) + '.</span>&nbsp; <span class="d sm">About 2 bag slots (46 free). Blue = on your alts.</span>');
     h += at(W - 100, 186, btn("Search AH", "", 100));
     h += at(0, 212, table([["Material", null, "l"], ["Need", 50], ["Have here", 70], ["On alts / friends", 140, "l"], ["To buy v", 70], ["Stacks", 60, "l"], ["Best way", 190, "l"], ["Each", 60], ["Cost", 70]],
-      [[it("smallfish"), 1, '<span class="d">0</span>', "-", '<span class="bl">1</span>', "1 of 20", '<span class="g">BUY</span> <span class="d">Alliance AH</span>', M(14), M(14)],
-       [it("swiftthistle"), 4, "1", '<span class="bl">Mirabel 2</span>', '<span class="bl">1</span>', "1 of 20", '<span class="gr">GATHER</span> <span class="d">6 min in Elwynn Forest</span>', M(300), M(300)],
+      [{ cls: "k", data: 'data-item="smallfish"', cells: [it("smallfish"), 1, '<span class="d">0</span>', "-", '<span class="bl">1</span>', "1 of 20", tag("Buy") + '<span class="d">Alliance AH</span>', M(14), M(14)] },
+       { cls: "k stripe", data: 'data-item="swiftthistle"', cells: [it("swiftthistle"), 4, "1", '<span class="bl">Mirabel 2</span>', '<span class="bl">1</span>', "1 of 20", tag("Gather") + '<span class="d">6 min in Elwynn Forest</span>', M(300), M(300)] },
        [it("vial"), 2, '<span class="bl">6</span>', '<span class="bl">Mirabel 6</span>', '<span class="gr">done</span>', "-", "-", M(4), "-"],
        [it("peacebloom"), 2, '<span class="bl">8</span>', "-", '<span class="gr">done</span>', "-", "-", M(30), "-"]]), "width:" + W + "px") + "</div>";
     return h;
@@ -425,10 +415,10 @@
   // ---------- Bags (UI/Tabs/BagsTab.lua, Auction view) ----------
   function bagGroup(x, y, tag, title, val, sub, slots) {
     return '<div class="bgrp" style="left:' + x + "px;top:" + y + 'px"><div class="t">[' + tag + "]<b>" + title + "</b><span>" + val + "</span>&nbsp;&nbsp; " + (sub || "") + '</div><div class="slots">' +
-      slots.map(function (s) { return '<div class="slot"><div class="ico">' + ic(s[0]) + (s[1] > 1 ? '<span class="q">' + s[1] + "</span>" : "") + '<span class="bd ' + tag + '">' + tag + '</span></div><div>' + MS(s[2]) + "</div></div>"; }).join("") + "</div></div>";
+      slots.map(function (s) { return '<div class="slot" data-item="' + s[0] + '" style="cursor:pointer"><div class="ico">' + ic(s[0]) + (s[1] > 1 ? '<span class="q">' + s[1] + "</span>" : "") + '<span class="bd ' + tag + '">' + tag + '</span></div><div>' + MS(s[2]) + "</div></div>"; }).join("") + "</div></div>";
   }
   function bags() {
-    var W = 1096, h = at(0, 0, btn("Auction view", "on", 96) + btn("Category view", "", 96) + search("Search: name, sell, hold...", 124), "display:flex;gap:6px;align-items:center");
+    var W = 1096 - (panelOn() ? 300 : 0), h = at(0, 0, btn("Auction view", "on", 96) + btn("Category view", "", 96) + search("Search: name, sell, hold...", 124), "display:flex;gap:6px;align-items:center");
     h += at(W - 230, 0, '<span class="h">Worth</span> ' + M(17462) + "&nbsp;&nbsp; " + btn("Open bags", "", 84), "display:flex;align-items:center;gap:6px");
     h += '<div id="bags-view">';
     h += bagGroup(0, 30, "PLAN", "Shopping for", MS(300), "", [["vial", 6, 300]]);
@@ -470,13 +460,69 @@
     return h;
   }
 
+  // ---------- the item panel (UI/ItemPanel.lua, 0.38) ----------
+  var BASE = { tin: 200, copper: 100, egg: 28, shadowgem: 300, silverleaf: 20, earthroot: 31, boarmeat: 30, agate: 700, murloc: 40, peacebloom: 30, briarthorn: 91,
+    swiftthistle: 300, kingsblood: 99, bruiseweed: 97, vial: 4, coarsestone: 74, clam: 27, spidermeat: 50, lichen: 28, milk: 25, fireoil: 40, smallfish: 14,
+    linen: 12, manapot: 16, lighthide: 10, ribs: 20, healpot: 25, coyote: 40, hearthstone: 0, feather: 5, silk: 60, essence: 19 };
+  var USED = {
+    swiftthistle: [["agility", "Elixir of Minor Agility", 500, 1], ["swiftness", "Swiftness Potion", 420, 1], ["freeaction", "Swim Speed Potion", -400, 0]],
+    briarthorn: [["swiftness", "Swiftness Potion", 1700, 1], ["healpot", "Healing Potion", 1100, 1], ["rage", "Rage Potion", 600, 0], ["agility", "Elixir of Fortitude", 90, 0]],
+    peacebloom: [["healpot", "Minor Healing Potion", 240, 1], ["agility", "Elixir of Minor Agility", 220, 1], ["manapot", "Elixir of Minor Defense", 60, 1]],
+    earthroot: [["agility", "Elixir of Minor Strength", 270, 1], ["manapot", "Weak Troll's Blood Elixir", 110, 1]],
+    kingsblood: [["healpot", "Healing Potion", 3200, 1], ["freeaction", "Strong Troll's Blood Elixir", 2100, 0], ["rage", "Elixir of Fortitude", 900, 0]],
+    vial: [["swiftness", "Swiftness Potion", 2800, 1], ["agility", "Elixir of Minor Agility", 600, 1], ["healpot", "Minor Healing Potion", 240, 1], ["manapot", "Minor Mana Potion", 130, 1], ["freeaction", "Free Action Potion", 4400, 0]],
+    silverleaf: [["agility", "Elixir of Minor Agility", 220, 1], ["healpot", "Minor Healing Potion", 240, 1]],
+    copper: [["copperbar", "Copper Bar", 120, 1]], tin: [["copperbar", "Bronze Bar", 260, 1]],
+    lichen: [["swiftness", "Swiftness Potion", 900, 0]], bruiseweed: [["healpot", "Lesser Healing Potion", 700, 1]]
+  };
+  function itemPanel(k) {
+    var b = BASE[k] || 100, mk = MK.filter(function (x) { return x.k === k; })[0], day = mk ? mk.day : Math.round(400 + b * 3) % 3000 + 40;
+    var houses = [["Alliance", b, 0.72, 1.03, 1.46, true], ["Horde", Math.round(b * 1.08), 0.8, 1.1, 1.38], ["Neutral", Math.round(b * 1.15), 0.84, 1.18, 1.62]];
+    var h = '<div class="pad"><div class="head">' + ic(k) + '<div><div class="nm">' + (NAME[k] || k) + '</div><div class="kd">' + (USED[k] ? "Used in " + USED[k].length + " recipes · Trade goods" : "Trade goods") + "</div></div></div>";
+    h += heading("Prices") + "<table><tr><th>House</th><th>Now</th><th>Low</th><th>Avg</th><th>High</th></tr>" + houses.map(function (x) {
+      return "<tr><td" + (x[5] ? ' class="g"' : "") + ">" + x[0] + "</td><td>" + MS(x[1]) + "</td><td>" + MS(Math.round(b * x[2])) + "</td><td>" + MS(Math.round(b * x[3])) + "</td><td>" + MS(Math.round(b * x[4])) + "</td></tr>";
+    }).join("") + "</table>";
+    h += '<div class="nt">Low, average and high of each day\'s cheapest price, last 30 days (24 with a scan).</div>';
+    h += '<div style="margin-top:6px">' + spark(series(b * 13 + 7, 30, b, 0.7), 266, 34, "#ffd100") + '</div><div class="nt">30 days at Alliance</div>';
+    h += heading("Selling") + '<div class="ln">Sells about ' + day + " a day at Alliance<br>One brings in " + MS(Math.round(b * 0.95)) + ' <span class="d">after the cut</span><br>A day of sales: ' + MS(Math.round(b * 0.95 * day)) + ' <span class="d">(the whole market\'s)</span></div>';
+    var u = USED[k];
+    if (u) {
+      h += heading("Used in (" + u.length + ")") + u.slice(0, 5).map(function (r) {
+        return '<div class="used" data-go="recipes:Alchemy">' + ic(r[0]) + '<span class="' + (r[3] ? "h" : "d") + '">' + r[1] + '</span><span class="u">' + (r[2] < 0 ? '<span class="rd">-' + shortText(-r[2]) + "</span>" : MS(r[2])) + "</span></div>";
+      }).join("") + '<div class="nt">Right: what one is worth crafted into it. Gray: no character knows it. Click one to open it.</div>';
+    }
+    h += heading("You have") + '<div class="ln">' + (k === "hearthstone" ? "1 in all" : "14 in all") + '<br><span class="d">Kaelthar: </span>9<br><span class="d">Mirabel: </span>5</div>';
+    h += '<div class="btns">' + btn("Search the auction house", "off wide") + btn("Price alert") + btn("What uses it") + "</div></div>";
+    return h;
+  }
+  function drawPanel() {
+    var on = panelOn(), sup = !!PANEL_PAGES[st.page] && !!st.item;
+    $("#ipanel").classList.toggle("show", on);
+    if (on) $("#ipanel").innerHTML = itemPanel(st.item);
+    var t = $("#ptab");
+    t.classList.toggle("show", sup);
+    t.style.right = on ? "302px" : "1px";
+    t.innerHTML = on ? "&gt;" : "&lt;";
+  }
+
   // ---------- separate windows ----------
   function auctionsWindow() {
-    return '<div class="ft">My auctions</div>' + btn("✕", "x") + at(12, 30, '<span class="d sm">Alliance auction house: 3 auctions worth 3.4g, 1 undercut.&nbsp;&nbsp; * from your last scan</span>') +
-      at(12, 50, table([["Item", null, "l"], ["Count", 54], ["Yours each", 86], ["Cheapest other", 100], ["Status ^", 100], ["Repost at", 80], ["Time left", 70]],
-        [{ cls: "sel", cells: [it("flamesac"), 1, M(600), M(590) + " *", '<span class="rd">UNDERCUT</span>', M(589), "1h"] },
-         [it("agility"), 20, M(600), M(610), '<span class="gr">cheapest</span>', "-", "12h"], [it("magenta"), 20, M(2500), M(2600), '<span class="gr">cheapest</span>', "-", "12h"]]), "width:806px") +
-      at(12, 262, btn("Check prices", "", 140) + btn("Cancel selected", "", 162) + btn("Post at repost price", "", 186), "display:flex;gap:10px") + at(706, 262, btn("Refresh", "", 104));
+    var sold = st.aucTab === "sold";
+    var h = '<div class="ft">My auctions</div>' + btn("✕", "x");
+    h += '<div class="aw-tabs" id="aw-tabs">' + '<span class="b' + (sold ? "" : " on") + '" data-aw="sale">For sale (3)</span><span class="b' + (sold ? " on" : "") + '" data-aw="sold">Sold (4): ' + "3.9g</span></div>";
+    if (!sold) {
+      h += at(12, 58, '<span class="d sm">Alliance auction house: 3 auctions worth 3.4g, 1 undercut.&nbsp;&nbsp; * from your last scan</span>') +
+        at(12, 76, table([["Item", null, "l"], ["Count", 54], ["Yours each", 86], ["Cheapest other", 100], ["Status ^", 100], ["Repost at", 80], ["Time left", 70]],
+          [{ cls: "sel", cells: [it("flamesac"), 1, M(600), M(590) + " *", '<span class="rd">UNDERCUT</span>', M(589), "1h"] },
+           [it("agility"), 20, M(600), M(610), '<span class="gr">cheapest</span>', "-", "12h"], [it("magenta"), 20, M(2500), M(2600), '<span class="gr">cheapest</span>', "-", "12h"]]), "width:806px") +
+        at(12, 262, btn("Check prices", "", 140) + btn("Cancel selected", "", 162) + btn("Post at repost price", "", 186), "display:flex;gap:10px") + at(706, 262, btn("Refresh", "", 104));
+    } else {
+      h += '<div id="aw-sold">' + at(12, 58, '<span class="g">Gold on its way: ' + M(39472) + '</span><span class="d sm">&nbsp; from 4 sales · first in about 12 min, all within the hour</span>');
+      h += at(12, 76, table([["Item", null, "l"], ["Count", 54], ["Each", 86], ["Incoming", 100], ["House", 90, "l"], ["In the mail", 90]],
+        [{ cls: "sel", cells: [it("cerulean"), 4, M(8568), M(34272), "Alliance", "12 min"] }, [it("agility"), 6, M(580), M(3480), "Alliance", "31 min"],
+         [it("lighthide"), 3, M(400), M(1200), "Neutral", "47 min"], [it("swiftthistle"), 2, M(260), M(520), "Alliance", "58 min"]]), "width:806px") + "</div>";
+    }
+    return h;
   }
   function bagWindow() {
     var fill = [["ribs", 4, "CRAFT"], ["coarsestone", 1], ["linen", 2, "CRAFT"], ["healpot", 4, "VEND"], ["manapot", 1, "VEND"], ["agate", 1, "HOLD"], ["milk", 1, "HOLD"], ["boarmeat", 8, "PLAN"], ["coyote", 7, "SELL"], ["fireoil", 1, "VEND"],
@@ -518,8 +564,10 @@
     $("#w-side").style.display = sd ? "" : "none";
     if (sd) $("#w-side").innerHTML = '<img class="em" src="' + ART + sec.em + '.webp" alt=""><div class="tt">' + sec.title + '</div><div class="list">' + sd + "</div>";
     var main = $("#w-main");
-    main.className = "w-main" + (sd ? " side" : "");
+    main.className = "w-main" + (sd ? " side" : "") + (panelOn() ? " panel" : "");
     main.innerHTML = PAGES[st.page]();
+    drawPanel();
+    $("#aucw").innerHTML = auctionsWindow();
     $("#w-foot").innerHTML = footer();
     highlight();
   }
@@ -527,22 +575,25 @@
   // ---------- the tour ----------
   var STEPS = [
     { page: "home", el: "#home-tiles", title: "Home: your day at a glance",
-      text: "Type /gcf or click the minimap button. Home compares today with yesterday and your average day, per hour, so a short session isn't judged against a long one. Week's best lists your top sellers, what your account is worth and the best recipe right now.",
-      best: "Glance here when you log in. Gold per money-making hour (gathering, crafting and trading only) tells you whether what you're doing is paying off." },
+      text: "Type /gcf or click the minimap button. Four cards lead: what today's plan brings in, today so far, your usual day and your gold goal. On the right, net gold a day this week and the week's best: your top seller, the best recipe right now and what to sell now.",
+      best: "Glance here when you log in. If today so far is behind your usual day, the plan below is the quickest way to catch up." },
     { page: "home", el: "#side-scans", title: "Scan the auction houses",
       text: "Open an auction house and it scans by itself. The game allows one full scan every 15 minutes for your whole account, so the side menu shows each house's last scan and when the next one is possible. Ages are coloured: white fresh, yellow a few hours, orange old, red never.",
       best: "Scan your own faction's house every session, and the Neutral house (Gadgetzan, Booty Bay, Everlook) when you pass. Friends' scans fill in the rest." },
     { page: "home", el: "#home-plan", title: "Follow today's plan",
-      text: "One checklist in the order you'd do it: at the auction house, crafting, then back at the auction house. It never spends more than your gold, aims for 20% of a day's sales so you don't flood the market, and shows the expected profit.",
+      text: "One checklist in the order you'd do it: at the auction house, crafting, then back at the auction house, each step with its button right beside it. It never spends more than your gold, aims for 20% of a day's sales so you don't flood the market, and the first card shows what it brings in.",
       best: "Work top to bottom. Steps tick themselves off from your bags and scans. Search and Post fill the game's panels; you always press the game's own button." },
-    { page: "market", el: "#mk-chart", title: "Market: what actually sells",
-      text: "Every crafting item you've scanned: price now, usual price, change, sells per day and how many are listed. Click any row (try it) for its chart: price per item at each house and green bars for how many sold each day.",
+    { page: "market", el: "#mk-table", title: "Market: what actually sells",
+      text: "Every crafting item you've scanned: price now, usual price, a 14-day price line, sells per day and the gold a day they bring, sorted by gold a day. The small arrow in a column title filters the list by that column. Click any row (try it) for its chart and the item panel.",
       best: "Sort by Sells/day before you craft anything. A big margin on something nobody buys isn't profit." },
+    { page: "market", item: "earthroot", el: "#ipanel", title: "The item panel (new in 0.38)",
+      text: "Click an item in Market, Materials, Shopping or Bags and this panel opens on the right: the price now at each auction house, the low, average and high of the last 30 days, its price line, how fast it sells, every recipe it's used in (click one to open it) and how many you have. The arrow on its edge hides it.",
+      best: "With the auction house open, double-click any item in a list to search for it there, or use the panel's button." },
     { page: "market", el: "#tipw", tip: true, title: "Tooltips: all three houses on every item",
       text: "Hover any item in the game and the tooltip shows the cheapest price at each house, how many sell a day, your own sales, what a vendor pays, its best use, what it's used to make and which of your characters has it.",
       best: "Hold Shift for the full version. Each section can be turned off in Settings › Tooltips." },
     { page: "professions", el: "#ranked", title: "Which profession earns the most?",
-      text: "New in 0.26.2: Rank them works out realistic gold a day for every crafting profession, whether you have it or not. Only items that have been listed and sold count: profit buying every material, times what you could sell at your 20% share of a day's sales. Gathering shows gold an hour from your own measured gathering.",
+      text: "Rank them works out realistic gold a day for every crafting profession, whether you have it or not. Only items that have been listed and sold count: profit buying every material, times what you could sell at your 20% share of a day's sales. Gathering shows gold an hour from your own measured gathering.",
       best: "Use it when choosing or swapping a profession. A low \"priced\" count means it needs more scans before you trust its rank." },
     { page: "recipes", el: "#rc-detail", title: "Recipes: cost, profit and gold per hour",
       text: "Every recipe of the profession with what it costs to buy or farm, what it sells for and where, profit both ways, sales per day and gold per hour. Pick one (click another row to try it) for its materials at every house and an \"In short\" verdict.",
@@ -551,7 +602,7 @@
       text: "The best chains of steps from your latest scans: buy gear and disenchant it, craft and disenchant, essence conversions, vendor flips and craft and sell, ranked by gold per hour where the time is known.",
       best: "Press Work out after a fresh scan. Buy-and-disenchant routes need an enchanter on your account." },
     { page: "materials", el: "#mat-table", title: "Materials: what to do with what you have",
-      text: "Every crafting material on all your characters, with a verdict: craft it into something (COOK, BREW, SEW...), SELL (AH or vendor), HOLD while the price is in a dip, SAVE UP for a stack worth the deposit, or KEEP.",
+      text: "Every crafting material on all your characters, with the same action words and colours as everywhere else: MAKE it into something, SELL it, HOLD while the price is in a dip, VENDOR it or KEEP it. The cards on top add up what yours are worth crafted and sold.",
       best: "Check it after a farming trip, before you post anything." },
     { page: "budget", el: "#budget-sum", title: "Budget: \"I have 8g. What should I craft?\"",
       text: "Type an amount and press Calculate for the most profitable crafting plan you can afford. It uses your own materials first, walks the real listings for what it buys, never plans to sell more than about a day of real sales, and warns when you'd run out of bag space.",
@@ -559,9 +610,12 @@
     { page: "shopping", el: "#shop-list", title: "Shopping: one list for your queue",
       text: "Queue recipes and get one shopping list: what you need, what's in your bags, what's on your alts (blue), and for each material whether to BUY (and where) or GATHER (and how long it takes you).",
       best: "At the auction house, Shopping run steps through the list one item at a time." },
-    { page: "shopping", el: "#aucw", win: "aucw", title: "My auctions: undercuts and reposts",
+    { page: "shopping", el: "#aucw", win: "aucw", aucTab: "sale", title: "My auctions: undercuts and reposts",
       text: "A My auctions button sits by the auction house. Check prices looks up each of your items live and marks anything UNDERCUT, with a repost price 1 copper under the cheapest other seller, never under what yours cost or what a vendor pays.",
       best: "Press Check prices each visit and repost only what's undercut. Posting always ends with the game's own Post button." },
+    { page: "shopping", el: "#aw-sold", win: "aucw", aucTab: "sold", title: "Sold: gold on its way",
+      text: "The Sold tab lists what has sold, what each sale brings in, at which house and about when the gold reaches your mailbox, with the total on its way. Sales leave the list once the ledger sees the money in your mail.",
+      best: "Check it before you log off: if a big sale lands in a few minutes, wait for it." },
     { page: "bags", el: "#bags-view", title: "Bags that know what things are worth",
       text: "Auction view sorts everything by what to do with it: Shopping for, Sell now, Hold, Craft into, Keep and Vendor, with the value of each group. Badges show on GoldCraftForever's bag window, the game's bags, Bagnon, Baganator and BagSmith.",
       best: "Open it on the way to the auction house: everything under Sell now goes up first." },
@@ -571,6 +625,9 @@
     { page: "ledger", el: "#ledger-top", title: "Ledger: what actually sold",
       text: "Auction mail is read when you open the mailbox, so the ledger knows what sold, what expired, your income and net per item, gold on every character and which markets you sell best in.",
       best: "Open your mailbox after sales, even if you don't take the mail. That's what makes sales rates and gold per hour accurate." },
+    { page: "home", el: "#gcf-win", look: "modern", title: "Two looks",
+      text: "Classic is leather and gold, like the game itself. New is a modern black look: layered panels, thin soft borders and gold only for what matters. Switch in Settings › Window › Look, or with the buttons above this window.",
+      best: "Pick whichever is easier on your eyes. Everything works the same in both." },
     { page: null, title: "Now look around",
       text: "Click any tab, any item in Market or any recipe in Professions. Everything here is sample data; in the game it's all your own scans and play.",
       best: "Ready? Install it from CurseForge, type /gcf, and open an auction house." }
@@ -607,6 +664,10 @@
     step = Math.max(0, Math.min(STEPS.length - 1, i));
     var s = STEPS[step];
     if (s.page) st.page = s.page;
+    if (s.item) { st.item = s.item; st.panel = true; if (s.page === "market") st.market = s.item; }
+    else st.item = null;
+    if (s.aucTab) st.aucTab = s.aucTab;
+    if (s.look) setLook(s.look);
     render();
     $("#tour-step").textContent = "Step " + (step + 1) + " of " + STEPS.length;
     $("#tour-title").textContent = s.title;
@@ -628,11 +689,26 @@
       else if (p[0] === "mview") { st.page = "market"; st.marketView = p[1]; }
       else st.page = p[0];
     }
-    if (t.dataset.item) st.market = t.dataset.item;
+    if (t.dataset.item) {
+      if (st.page === "market") st.market = t.dataset.item;
+      st.item = t.dataset.item; st.panel = true;
+    }
     if (t.dataset.recipe) st.recipe = +t.dataset.recipe;
     render();
   });
   ["#aucw", "#bagw"].forEach(function (id) { $(id).addEventListener("click", function (e) { if (e.target.closest(".b.x")) this.classList.remove("show"); }); });
+  $("#aucw").addEventListener("click", function (e) { var t = e.target.closest("[data-aw]"); if (t) { st.aucTab = t.dataset.aw; this.innerHTML = auctionsWindow(); highlight(); } });
+  $("#ipanel").addEventListener("click", function (e) { var t = e.target.closest("[data-go]"); if (t) { st.page = "recipes"; render(); } });
+  $("#ptab").addEventListener("click", function () { st.panel = !st.panel; render(); });
+  // the two looks (Settings › Window › Look in the game)
+  function setLook(l) {
+    ["#gcf-win", "#aucw", "#bagw"].forEach(function (id) { $(id).classList.toggle("modern", l === "modern"); });
+    document.querySelectorAll("#lookbar button").forEach(function (b) { b.classList.toggle("on", b.dataset.look === l); });
+    try { localStorage.setItem("gcf-look", l); } catch (e) {}
+    highlight();
+  }
+  $("#lookbar").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setLook(b.dataset.look); });
+  var saved = "classic"; try { saved = localStorage.getItem("gcf-look") || "classic"; } catch (e) {}
   $("#tour-next").addEventListener("click", function () { go(step === STEPS.length - 1 ? 0 : step + 1); });
   $("#tour-prev").addEventListener("click", function () { go(step - 1); });
   $("#tour-dots").innerHTML = STEPS.map(function (_, i) { return '<button type="button" aria-label="Step ' + (i + 1) + '"></button>'; }).join("");
@@ -649,5 +725,6 @@
   }
   window.addEventListener("resize", function () { fit(); highlight(); });
   fit();
+  setLook(saved);
   go(0);
 })();

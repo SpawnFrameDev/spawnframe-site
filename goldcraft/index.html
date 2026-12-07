@@ -32,7 +32,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GoldCraftForever", "applicationCategory": "GameApplication", "applicationSubCategory": "World of Warcraft addon", "operatingSystem": "Windows, macOS (World of Warcraft: Forever)", "description": "A free economy addon for WoW Forever: auction house prices and sales a day at all three auction houses, crafting profit for every recipe, a daily plan, buy-up-to prices and a gold-goal planner.", "url": "https://spawnframe.dev/goldcraft/", "image": "https://spawnframe.dev/goldcraft/art/og.png", "downloadUrl": "https://www.curseforge.com/wow/addons/goldcraftforever", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "SpawnFrame", "url": "https://spawnframe.dev/"}}</script>
 <link rel="stylesheet" href="/goldcraft/goldcraft.css?v=2104ad33">
-<link rel="stylesheet" href="/goldcraft/demo.css?v=6fa3718a">
+<link rel="stylesheet" href="/goldcraft/demo.css?v=8ce3c365">
 </head>
 <body>
 <!-- analytics-body:start -->
@@ -58,18 +58,21 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 
   <section id="tour" class="demo">
     <h2>Take the tour</h2>
-    <p class="intro">This is the addon's window with sample data. Follow the steps, or click around: the tabs, the items in Market and the recipes in Professions all work.</p>
+    <p class="intro">This is the addon's window with sample data. Follow the steps, or click around: the tabs, the items in Market, Materials and Bags (they open the item panel) and the recipes in Professions all work.</p>
+    <div class="lookbar" id="lookbar">Look: <button type="button" data-look="classic">Classic</button><button type="button" data-look="modern">New</button></div>
     <div class="demo-stage" id="demo-stage"><div class="demo-scaler" id="demo-scaler">
       <div class="w" id="gcf-win" aria-label="GoldCraftForever window with sample data">
         <div class="w-head">
           <img class="w-logo" src="/goldcraft/art/icon.webp" alt="">
           <div class="w-title">GoldCraftForever</div>
-          <div class="w-sub">GOLD AND CRAFTING FOR ALL THREE AUCTION HOUSES<span class="v">v0.26.2</span></div>
+          <div class="w-sub">GOLD AND CRAFTING FOR ALL THREE AUCTION HOUSES<span class="v">v0.38.0</span></div>
           <div class="w-hbtns"><span class="b" style="width:110px">Export for AI</span><span class="b sq" style="margin-left:4px">!</span><span class="b sq">_</span><span class="b sq">&#9881;</span><span class="b sq">?</span><span class="b x">&#10005;</span></div>
         </div>
         <div class="w-tabs" id="w-tabs"></div>
         <div class="w-side" id="w-side"></div>
         <div class="w-main" id="w-main"></div>
+        <div class="ipanel" id="ipanel"></div>
+        <div class="ptab" id="ptab" title="Hide or show the item panel"></div>
         <div class="w-foot" id="w-foot"></div>
       </div>
       <div class="fw" id="aucw" style="left:150px;top:180px;width:840px;height:300px"></div>
@@ -100,10 +103,14 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
       <div class="feature"><h3>Honest profit</h3><p>Materials you own count at what they'd sell for, so profit means what you gain over just selling them. Farmed materials are free; vials and thread are not.</p></div>
       <div class="feature"><h3>Professions ranked</h3><p>Every profession ranked by realistic gold a day, whether you have it or not. Only items that have actually been listed and sold count.</p></div>
       <div class="feature"><h3>Routes to more gold</h3><p>Craft and sell, craft and disenchant, buy and disenchant, essence conversions and vendor flips, ranked by gold per hour.</p></div>
-      <div class="feature"><h3>Your auctions, watched</h3><p>See what you have up, what's been undercut and the price to repost at. Auction mail opens in one click.</p></div>
+      <div class="feature"><h3>Every item, explained</h3><p>Click any item for its price now at each house, the low, average and high of the last 30 days, how fast it sells, every recipe it's used in and how many you have. Double-click to search the auction house for it.</p></div>
+      <div class="feature"><h3>Your auctions, watched</h3><p>See what you have up, what's been undercut and the price to repost at. The Sold tab shows what sold and the gold on its way to your mailbox. Auction mail opens in one click.</p></div>
       <div class="feature"><h3>Bags that know what things are worth</h3><p>A Bagnon-style bag window with SELL, HOLD and CRAFT badges, or one click to group everything by what to do with it.</p></div>
       <div class="feature"><h3>Ledger and gold flow</h3><p>What actually sold, your earnings per hour, and where every copper went: flights, repairs, training, postage and more.</p></div>
       <div class="feature"><h3>Prices you can trust</h3><p>Bait listings don't set the price, old scans are marked, and gear variants like "of the Eagle" get their own price.</p></div>
+      <div class="feature"><h3>Only the houses you use</h3><p>Never trade at the Neutral auction house, or don't care about the other faction's? Leave them out of tooltips, lists and every piece of advice.</p></div>
+      <div class="feature"><h3>Filter any list from its columns</h3><p>A small arrow in a column title filters by it: only what to Make, only what sells more than 100 a day, only one profession. Tick several at once.</p></div>
+      <div class="feature"><h3>Two looks</h3><p>Classic leather and gold, like the game itself, or New: a clean, modern black. Try both with the switch above the tour.</p></div>
     </div>
   </section>
 
@@ -153,7 +160,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
       SHA-256 <code>c9f2b482c6fcc99885d896dedcce035ad20f049533da34d2d107680a0ea05a8b</code></p>
     <div class="features">
       <div class="feature"><span class="soon now">Available now</span><h3>Imports when you log out</h3><p>Sits in the tray, notices when the game saves (log out or /reload) and imports everything in under a second. Nothing to click, no uploading by hand.</p></div>
-      <div class="feature"><span class="soon now">Available now</span><h3>Months of history, not days</h3><p>The addon keeps 10 to 30 days so your game stays fast. The Companion keeps everything on your PC: every scan, every sale in your ledger, your gold day by day.</p></div>
+      <div class="feature"><span class="soon now">Available now</span><h3>Months of history, not days</h3><p>The addon keeps 30 days so your game stays fast. The Companion keeps everything on your PC: every scan, every sale in your ledger, your gold day by day.</p></div>
       <div class="feature"><span class="soon now">Available now</span><h3>Crafting, the addon's own numbers</h3><p>Every recipe of every profession priced by GoldCraftForever's own code, so the Companion and the addon never disagree. With how many of each actually sell a day.</p></div>
       <div class="feature"><span class="soon now">Available now</span><h3>Community prices, bigger</h3><p>Share auction house prices with every Companion user and get theirs, so every house stays fresh, even ones you never visit. No account or email needed: the Companion uses a random ID kept on your PC. Only auction house data is shared, never anything about you.</p></div>
       <div class="feature"><span class="soon">Coming</span><h3>Your gold, anywhere</h3><p>The same pages in any browser or on your phone, from your optional backup, with notifications when something sells or a price you're watching drops.</p></div>
@@ -177,6 +184,6 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <span>GoldCraftForever by SpawnFrame · Not affiliated with Blizzard Entertainment.</span>
   <nav><a href="/">SpawnFrame</a><a href="/goldcraft/market/">WoW Forever market</a><a href="/privacy/">Privacy</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
 </div></footer>
-<script src="/goldcraft/demo.js?v=04dac82e" defer></script>
+<script src="/goldcraft/demo.js?v=2e1c1a58" defer></script>
 </body>
 </html>
