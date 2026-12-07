@@ -7,6 +7,7 @@
   // Header: shadow once scrolled, Download button once the hero's button is out of view
   var top = d.querySelector(".top"), heroBtn = d.querySelector(".hero .btn.gold, .hero .btn.primary");
   addEventListener("scroll", function () { if (top) top.classList.toggle("scrolled", scrollY > 8); }, { passive: true });
+  if (top && !heroBtn) top.classList.add("show-dl"); // pages without a hero Download: show it from the start
   if ("IntersectionObserver" in window && top && heroBtn) {
     new IntersectionObserver(function (es) { top.classList.toggle("show-dl", !es[0].isIntersecting); },
       { rootMargin: "-60px 0px 0px 0px" }).observe(heroBtn);
