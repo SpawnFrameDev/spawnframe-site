@@ -12,6 +12,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
 </script>
 <script src="/consent.js?v=e08fabc7" defer></script>
+<script src="/events.js?v=ecfbf9dd" defer></script>
 <!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy · SpawnFrame</title>
@@ -29,21 +30,33 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:image" content="https://spawnframe.dev/brand/icon-512.png">
 <meta property="og:type" content="website">
 <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=2021d4a5">
-<link rel="stylesheet" href="/sf-motion.css?v=ac9971db">
+<link rel="stylesheet" href="/styles.css?v=1e026f63">
+<link rel="stylesheet" href="/sf-motion.css?v=3f451d90">
 </head>
 <body>
 <!-- analytics-body:start -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K89J6D5Z" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- analytics-body:end -->
+<!-- header:start -->
 <header class="top"><div class="wrap">
-  <a class="brand" href="/" aria-label="SpawnFrame home"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="32" height="32"><span>SpawnFrame</span></a>
-  <nav class="nav"><a href="/#projects">Projects</a><a class="hide-sm" href="/#build">What we build</a><a class="hide-xs" href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">Contact</a></nav>
+  <a class="brand" href="/" aria-label="SpawnFrame home"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="30" height="30"><span>SpawnFrame</span></a>
+  <nav class="gnav" id="gnav" aria-label="Main"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a></nav>
+  <div class="hdr-r"><button type="button" class="menu-btn" aria-expanded="false" aria-controls="gnav" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button></div>
 </div></header>
+<!-- header:end -->
 <main class="wrap"><article class="prose">
 <h1>Privacy</h1>
 <p class="updated">Last updated 1 December 2026</p>
 <p>SpawnFrame makes small, free tools. This page explains in plain words what data they use and where it goes. If anything here is unclear, email <a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a>.</p>
+<div class="in-short">
+<p><b>In short</b></p>
+<ul>
+<li><b>The addons</b> (GoldCraftForever, ForeverChat) keep everything in your game folder. GoldCraftForever only shares auction house prices with other players if you turn that on; ForeverChat sends nothing anywhere.</li>
+<li><b>The GoldCraft Companion</b> keeps your data on your PC. If you choose, it shares auction house prices (never anything about you or your characters) using a random ID, with no account. Signing in by email is only for an optional backup. You can delete what you shared at any time.</li>
+<li><b>This website</b> has no accounts and no ads. It counts visits with Cloudflare and Google Analytics; in Europe and the UK, Google sets no cookies unless you click Accept.</li>
+<li><b>Nothing is sold</b>, and nothing is used for advertising.</li>
+</ul>
+</div>
 
 <h2>this website</h2>
 <p>This site has no accounts and no ads. To see which pages help players and how people find them, it counts visits two ways:</p>
@@ -76,10 +89,12 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <h2>contact</h2>
 <p>Questions or a request to delete data: <a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a>.</p>
 </article></main>
+<!-- footer:start -->
 <footer class="foot"><div class="wrap">
   <div><a class="brand" href="/"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="28" height="28"><span>SpawnFrame</span></a><span class="tag">Where ideas take shape</span></div>
-  <nav><a href="/goldcraft/">GoldCraftForever</a><a href="/foreverchat/">ForeverChat</a><a href="/privacy/">Privacy</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
-  <div class="legal">© 2026 SpawnFrame. GoldCraftForever is not affiliated with or endorsed by Blizzard Entertainment.</div>
+  <nav aria-label="Footer"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="#" onclick="if(window.sfCookieChoice){sfCookieChoice()}return false">Cookie choice</a><a href="/#support">Tip jar</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
+  <div class="legal">© 2026 SpawnFrame. GoldCraftForever, the GoldCraft Companion and ForeverChat are not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and its item names belong to Blizzard.</div>
 </div></footer>
+<!-- footer:end -->
 </body>
 </html>

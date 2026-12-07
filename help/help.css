@@ -1,0 +1,17 @@
+/* Help page, on top of styles.css and sf-motion.css */
+.help-hero { padding: 88px 0 56px; }
+.help-hero .wrap { grid-template-columns: 1fr; }
+.help-grid .card { text-decoration: none; color: inherit; }
+.help-grid .go { margin-top: auto; padding-top: 10px; font-weight: 600; color: var(--sf-accent-cyan); }
+.faq { max-width: 820px; display: grid; gap: 10px; }
+.faq details { border: 1px solid var(--sf-border); border-radius: 10px; background: var(--sf-bg-navy); padding: 0 20px; transition: border-color .15s; }
+.faq details[open] { border-color: #34497a; }
+.faq summary { cursor: pointer; list-style: none; padding: 16px 0; font-weight: 600; color: var(--sf-text-ice); display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--sf-accent-cyan); font: 500 20px/1 var(--sf-font-mono); }
+.faq details[open] summary::after { content: "−"; }
+.faq p { margin: 0 0 16px; color: var(--sf-text-pewter); }
+.faq a, #report a { color: var(--sf-accent-cyan); }
+.checklist { max-width: 760px; color: var(--sf-text-silver); padding-left: 20px; margin: 0 0 24px; }
+.checklist li { margin: 6px 0; }
+.checklist code { font: 13px var(--sf-font-mono); color: var(--sf-accent-cyan); }

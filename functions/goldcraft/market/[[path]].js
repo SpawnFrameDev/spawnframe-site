@@ -5,6 +5,9 @@
 // only a few people list and nobody's seen buying are left out, profit buys every material at today's
 // price or from a vendor (whichever is cheaper), after the auction house cut (5%, Neutral 15%).
 import RECIPES from "../../_lib/recipes.js";
+import { HEADER, FOOTER } from "../../_lib/chrome.js";
+// the shared header and footer change the page too: part of the cache key
+const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); })();
 
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
@@ -14,10 +17,11 @@ const HOUSES = [
   ["US:Normal:Neutral", "Neutral", 0.15],
 ];
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "7"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "ca9af492"; // tools/stamp.py keeps this in step with goldcraft/market.css
-const MOTION_V = "ea38704e"; // goldcraft/motion.css, kept in step by tools/stamp.py
+const TEMPLATE = "8"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "f4174c17"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
+const EVENTS_V = "ecfbf9dd"; // /events.js
 const MARKET_JS_V = "78e0ff4a"; // goldcraft/market.js
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
@@ -37,7 +41,7 @@ export async function onRequest(context) {
   const prof = parts.length ? BY_SLUG[parts[0]] : null;
 
   const cache = caches.default;
-  const key = new Request(url.origin + url.pathname + "?t=" + TEMPLATE + CSS_V + MOTION_V + MOTION_JS_V + MARKET_JS_V);
+  const key = new Request(url.origin + url.pathname + "?t=" + TEMPLATE + CSS_V + MOTION_V + MOTION_JS_V + MARKET_JS_V + EVENTS_V + CHROME_V);
   const hit = await cache.match(key);
   if (hit) {
     // the stored copy carries the server cache's 3 hours; browsers should always ask again
@@ -47,6 +51,7 @@ export async function onRequest(context) {
 
   let data = null;
   try { data = await load(url.origin, context); } catch (e) { data = null; }
+  const stale = !!(data && data.stale);
   const html = data ? (prof ? professionPage(prof, data) : overviewPage(data)) : unavailablePage(prof);
   const res = new Response(html, {
     headers: {
@@ -56,7 +61,8 @@ export async function onRequest(context) {
   });
   if (data) {
     const stored = res.clone();
-    const h = new Headers(stored.headers); h.set("Cache-Control", `public, max-age=${CACHE_SECONDS}`);
+    // an older saved copy is only kept 10 minutes, so the page recovers soon after the service does
+    const h = new Headers(stored.headers); h.set("Cache-Control", `public, max-age=${stale ? 600 : CACHE_SECONDS}`);
     context.waitUntil(cache.put(key, new Response(stored.body, { headers: h })));
   }
   return res;
@@ -70,11 +76,30 @@ function notFound() {
 
 // One copy of the shared numbers for all 14 pages (2026-12-03): each page used to fetch the whole
 // market from Supabase when its own cached copy ran out, about 200 KB each time, ~120 times a day.
+// Last known good (2026-12-07): every fresh copy is also saved in Workers KV (MARKET_KV), one copy for
+// the whole world that isn't evicted like the cache. If Supabase can't be reached, that copy is shown
+// with when it was saved. Read order: this data centre's cache, then Supabase, then KV.
 async function load(origin, context) {
   const dataKey = new Request(origin + "/__market_data?v=1");
   const cache = caches.default;
+  const kv = context && context.env && context.env.MARKET_KV;
   const hit = await cache.match(dataKey);
-  if (hit) return parse(await hit.json());
+  if (hit) { const j = await hit.json(); const d = parse(j); if (j.__stale) d.stale = j.__stale; return d; }
+  try {
+    return await loadFresh(origin, context, cache, dataKey, kv);
+  } catch (e) {
+    if (!kv) throw e;
+    const saved = await kv.get("market", "json");
+    if (!saved || !saved.j) throw e;
+    const j = { ...saved.j, __stale: saved.saved };
+    if (context) context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" },
+    })));
+    const d = parse(j); d.stale = saved.saved; return d;
+  }
+}
+
+async function loadFresh(origin, context, cache, dataKey, kv) {
   const ids = new Set();
   for (const rows of Object.values(RECIPES.professions))
     for (const [, out, , mats] of rows) { ids.add(out); for (let i = 0; i < mats.length; i += 2) ids.add(mats[i]); }
@@ -86,6 +111,8 @@ async function load(origin, context) {
   });
   if (!r.ok) throw new Error("public_market " + r.status);
   const j = await r.json();
+  if (!j || !j.prices || !j.prices.length) throw new Error("public_market empty");
+  if (kv && context) context.waitUntil(kv.put("market", JSON.stringify({ saved: Math.floor(Date.now() / 1000), j })).catch(() => {}));
   if (context) {
     context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
       headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_SECONDS}` },
@@ -237,7 +264,7 @@ const houseSection = (label, inner) => `<section class="mk-house ${HOUSE_CLASS[l
 
 function craftTable(rows, showProf) {
   if (!rows.length) return `<p class="dim">Not enough shared prices for this yet. They fill in as more players share.</p>`;
-  return `<div class="tbl"><table><thead><tr><th>Craft</th>${showProf ? "<th>Profession</th>" : ""}<th>Materials</th><th>Sells for</th><th>Profit</th><th>Sold a day</th><th>Gold a day</th></tr></thead><tbody>${rows
+  return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Craft</th>${showProf ? "<th>Profession</th>" : ""}<th>Materials</th><th>Sells for</th><th>Profit</th><th>Sold a day</th><th>Gold a day</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}${cooldown(r.cd)}</td>${showProf ? `<td><a href="/goldcraft/market/${slug(r.prof)}/">${esc(r.prof)}</a></td>` : ""}<td>${money(r.cost)}</td><td>${money(r.sale)}</td><td class="${r.profit >= 0 ? "pos" : "neg"}">${money(r.profit)}</td><td>${r.unitsDay ? num(r.unitsDay) : "—"}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
@@ -252,7 +279,7 @@ function cooldown(sec) {
 
 function gatherTable(rows) {
   if (!rows.length) return `<p class="dim">Not enough shared prices for this yet. They fill in as more players share.</p>`;
-  return `<div class="tbl"><table><thead><tr><th>Item</th><th>Sells for</th><th>Sold a day</th><th>Listed</th><th>Gold a day</th></tr></thead><tbody>${rows
+  return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Item</th><th>Sells for</th><th>Sold a day</th><th>Listed</th><th>Gold a day</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.each)}</td><td>${r.perDay ? num(r.perDay) : "—"}</td><td>${r.listed.toLocaleString("en-US")}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
@@ -261,7 +288,7 @@ const RAW = { Herbalism: "herbs", Mining: "ore, bars, stone and gems", Skinning:
 
 function sellerTable(rows) {
   if (!rows.length) return `<p class="dim">No sales measured here yet.</p>`;
-  return `<div class="tbl"><table><thead><tr><th>Item</th><th>Price</th><th>Sold a day</th><th>Listed</th></tr></thead><tbody>${rows
+  return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Item</th><th>Price</th><th>Sold a day</th><th>Listed</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.price)}</td><td>${num(r.perDay)}</td><td>${r.listed.toLocaleString("en-US")}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
@@ -277,7 +304,7 @@ const METHOD = `<details class="method"><summary>How these numbers work</summary
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
-function page({ title, description, canonical, h1, lead, body, now, prof }) {
+function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -292,6 +319,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
 </script>
 <script src="/consent.js" defer></script>
+<script src="/events.js?v=${EVENTS_V}" defer></script>
 <!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
@@ -308,7 +336,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GoldCraftForever">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=2104ad33">
+<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=fc0eafc6">
 <link rel="stylesheet" href="/goldcraft/market.css?v=${CSS_V}">
 <link rel="stylesheet" href="/goldcraft/motion.css?v=${MOTION_V}">
 <script src="/motion.js?v=${MOTION_JS_V}" defer></script>
@@ -318,11 +346,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <!-- analytics-body:start -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K89J6D5Z" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- analytics-body:end -->
-<header class="top"><div class="wrap">
-  <a class="mk-brand" href="/goldcraft/"><img src="/goldcraft/art/icon.webp" alt="" width="26" height="26"> GoldCraftForever</a>
-  <nav><a href="/goldcraft/">About</a><a href="/goldcraft/market/">Today's market</a><a href="/goldcraft/start/">Getting started</a></nav>
-  <a class="btn gold hdr" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download</a>
-</div></header>
+${HEADER}
 <nav class="mk-profs" aria-label="Market pages"><div class="wrap"><a class="ov${prof ? "" : " on"}" href="/goldcraft/market/"${prof ? "" : ' aria-current="page"'}>Overview</a><span class="sep" aria-hidden="true"></span><button type="button" class="scr l" aria-label="Scroll professions left" hidden>‹</button><div class="row">
   ${PROFS.map((p) => `<a href="/goldcraft/market/${slug(p)}/"${p === prof ? ' class="on" aria-current="page"' : ""}>${esc(p)}</a>`).join("")}
 </div><button type="button" class="scr r" aria-label="Scroll professions right" hidden>›</button><label class="pick">Showing <select onchange="location.href=this.value"><option value="/goldcraft/market/"${prof ? "" : " selected"}>Overview: all professions</option>${PROFS.map((p) => `<option value="/goldcraft/market/${slug(p)}/"${p === prof ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label></div></nav>
@@ -333,16 +357,14 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <h1>${h1}</h1>
   ${lead}
   <p class="updated">Updated ${new Date(now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} · refreshed every few hours</p>
+  ${stale ? `<p class="mk-stale" data-market-state="stale">The shared price service didn't answer just now, so these are the prices saved ${ago(Math.floor(Date.now() / 1000), stale)}. They'll refresh by themselves.</p>` : ""}${failed ? `<span hidden data-market-state="unavailable"></span>` : ""}
 </section>
 ${body}
 ${METHOD}
 <div class="note mk-cta"><p><strong>See this for your own characters, in game:</strong> what to craft with what you have, what to post where, and a daily plan. GoldCraftForever is free.</p>
 <div class="cta"><a class="btn gold" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download free on CurseForge</a> <a class="btn ghost" href="/goldcraft/">Take the tour</a></div></div>
 </main>
-<footer class="foot"><div class="wrap">
-  <span>GoldCraftForever by SpawnFrame · Item names are from World of Warcraft. Not affiliated with Blizzard Entertainment.</span>
-  <nav><a href="/">SpawnFrame</a><a href="/goldcraft/">GoldCraftForever</a><a href="/privacy/">Privacy</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
-</div></footer>
+${FOOTER}
 </body>
 </html>`;
 }
@@ -364,7 +386,7 @@ function overviewPage(d) {
   }
   const profRows = Object.values(best).sort((a, b) => b.top.profit - a.top.profit);
   const profTable = profRows.length
-    ? `<div class="tbl"><table><thead><tr><th>Profession</th><th>Best craft right now</th><th>Profit each</th><th>Profitable crafts</th></tr></thead><tbody>${profRows
+    ? `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Profession</th><th>Best craft right now</th><th>Profit each</th><th>Profitable crafts</th></tr></thead><tbody>${profRows
         .map((b) => `<tr><td><a href="/goldcraft/market/${slug(b.prof)}/">${esc(b.prof)}</a></td><td>${esc(b.top.name)} <span class="dim">(${b.top.house})</span></td><td>${money(b.top.profit)}</td><td>${b.count}</td></tr>`)
         .join("")}</tbody></table></div>`
     : `<p class="dim">Not enough shared prices yet.</p>`;
@@ -376,6 +398,7 @@ function overviewPage(d) {
     lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses, from prices shared by GoldCraft Companion players.</p>`,
     body: `<section class="mk-best"><h2>Best craft in each profession today</h2>${profTable}</section>` + houseTabs(d) + body,
     prof: null,
+    stale: d.stale,
     now: d.now,
   });
 }
@@ -417,6 +440,7 @@ function professionPage(prof, d) {
       + `${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
     body: houseTabs(d) + body,
     prof,
+    stale: d.stale,
     now: d.now,
   });
 }
@@ -430,5 +454,6 @@ function unavailablePage(prof) {
     lead: `<p class="lede">Shared prices can't be loaded right now. Try again in a few minutes.</p>`,
     body: "",
     now: Math.floor(Date.now() / 1000),
+    failed: true,
   });
 }

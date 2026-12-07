@@ -670,6 +670,7 @@
     if (s.look) setLook(s.look);
     render();
     $("#tour-step").textContent = "Step " + (step + 1) + " of " + STEPS.length;
+    try { document.dispatchEvent(new CustomEvent("gcf-tour", { detail: { step: step + 1, of: STEPS.length } })); } catch (e) {}
     $("#tour-title").textContent = s.title;
     $("#tour-text").textContent = s.text;
     $("#tour-best").innerHTML = "<b>Best way to use it:</b> " + s.best;

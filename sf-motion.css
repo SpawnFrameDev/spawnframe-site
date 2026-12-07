@@ -21,10 +21,10 @@
 /* ---- Header: shadow, nav underline, and a Download button once the hero's is scrolled past ---- */
 .top { transition: box-shadow .3s ease; }
 .top.scrolled { box-shadow: 0 10px 28px -14px rgba(0,0,0,0.9); }
-.nav a { position: relative; transition: color .15s; }
-.nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px; background: var(--sf-accent-cyan);
+.nav a, .gnav a { position: relative; transition: color .15s; }
+.nav a::after, .gnav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px; background: var(--sf-accent-cyan);
   transform: scaleX(0); transform-origin: right; transition: transform .25s ease; }
-.nav a:hover::after, .nav a.on::after { transform: scaleX(1); transform-origin: left; }
+.nav a:hover::after, .nav a.on::after, .gnav a:hover::after, .gnav a.on::after { transform: scaleX(1); transform-origin: left; }
 .nav a.on { color: var(--sf-text-ice); }
 .top .btn.primary.hdr { height: 36px; font-size: 14px; padding: 0 13px; gap: 7px; margin-left: 22px; opacity: 0; transform: translateY(-6px); pointer-events: none;
   transition: opacity .25s ease, transform .25s ease, box-shadow .18s ease; }
@@ -57,7 +57,7 @@
 .band span { color: var(--sf-text-pewter); font-size: 15px; }
 .band .acts { display: flex; flex-wrap: wrap; gap: 10px; }
 
-@media (max-width: 640px) { .top .btn.primary.hdr { display: none; } }
+@media (max-width: 380px) { .top .btn.primary.hdr { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

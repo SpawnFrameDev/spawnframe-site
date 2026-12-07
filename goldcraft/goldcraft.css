@@ -80,10 +80,35 @@ section { padding: 24px 0 64px; }
 .foot .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
 .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--gold-bright); }
 .foot nav { display: flex; gap: 20px; }
-@media (max-width: 640px) { .top nav a:not(:last-child) { display: none; } .houses { grid-template-columns: 1fr; } .hero { padding: 56px 0 40px; } }
+@media (max-width: 640px) { .houses { grid-template-columns: 1fr; } .hero { padding: 56px 0 40px; } }
 .feature .soon { display: inline-block; margin-bottom: 8px; font: 11px/1 var(--mono); letter-spacing: 0.04em; padding: 4px 7px; border-radius: 3px; color: #2b1b08; background: linear-gradient(#f4d683, #c9973a); }
 
 .soon.now { background: rgba(25, 200, 80, 0.16); color: #9df0b6; border-color: rgba(25, 200, 80, 0.45); }
 .dl-note { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; margin: 14px auto 28px; max-width: 70ch; }
 .dl-note code { font-size: 11px; word-break: break-all; }
 h2 .soon { font-size: 13px; vertical-align: middle; margin-left: 8px; }
+
+/* ---- Shared SpawnFrame header and footer (tools/partials/), in the GoldCraft colours ---- */
+.top .wrap { position: relative; }
+.top .brand, .foot .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font: 700 15px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.top .brand img { width: 28px; height: 28px; display: block; }
+.top .brand:hover { color: var(--gold-bright); }
+.gnav { display: flex; gap: 22px; }
+.gnav a.on { color: var(--gold-bright); }
+.hdr-r { display: flex; align-items: center; gap: 10px; }
+.menu-btn { display: none; align-items: center; gap: 8px; font: 600 14px var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--rim); border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+.menu-btn span, .menu-btn span::before, .menu-btn span::after { display: block; width: 14px; height: 2px; background: currentColor; border-radius: 1px; position: relative; }
+.menu-btn span::before, .menu-btn span::after { content: ""; position: absolute; left: 0; }
+.menu-btn span::before { top: -5px; } .menu-btn span::after { top: 5px; }
+@media (max-width: 900px) {
+  .gnav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; padding: 8px 24px 16px; background: rgba(20,13,8,0.97); border-bottom: 1px solid var(--rim); box-shadow: 0 16px 30px -18px #000; }
+  .gnav a { padding: 12px 0; font-size: 16px; border-bottom: 1px solid rgba(107,79,34,0.4); }
+  .gnav a::after { display: none; }
+  .top.open .gnav { display: flex; }
+  .menu-btn { display: inline-flex; }
+}
+@media (max-width: 420px) { .top .brand span { display: none; } }
+.foot .brand img { width: 26px; height: 26px; }
+.foot .tag { display: block; margin-top: 8px; font: 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.foot nav { flex-wrap: wrap; gap: 10px 20px; }
+.foot .legal { flex-basis: 100%; font-size: 13px; color: var(--faint); }

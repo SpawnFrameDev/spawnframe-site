@@ -125,3 +125,5 @@ html:not(.mk-tabbed) .mk-tabs { position: static; }
 .market .mv-buy { border-left-color: #5ba8e8 !important; background: linear-gradient(90deg, rgba(91,168,232,0.08), var(--panel) 45%) !important; }
 .market .mv-buy h4, .market .mv-buy .pct { color: #8cc6f5; }
 .market .mv-buy h4 small { color: #08182b; background: linear-gradient(#a9d6fa, #5ba8e8); }
+
+.market .mk-stale { max-width: 640px; margin: 14px auto 0; padding: 10px 14px; border-radius: 6px; font-size: 14px; color: #f3d9a0; border: 1px solid #8a6a2a; background: rgba(227,187,94,0.08); }
