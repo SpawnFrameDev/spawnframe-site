@@ -116,7 +116,7 @@ section { padding: 72px 0; border-top: 1px solid var(--sf-border); }
 .foot nav { display: flex; flex-wrap: wrap; gap: 22px; }
 .foot a { color: var(--sf-text-silver); text-decoration: none; }
 .foot a:hover { color: var(--sf-text-ice); }
-.foot .legal { flex-basis: 100%; font-size: 13px; color: #66758c; }
+.foot .legal { flex-basis: 100%; font-size: 13px; color: #8391a8; }
 
 @media (max-width: 480px) { .nav .hide-xs { display: none; } }
 @media (max-width: 820px) {

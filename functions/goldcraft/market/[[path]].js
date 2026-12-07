@@ -264,7 +264,7 @@ const houseSection = (label, inner) => `<section class="mk-house ${HOUSE_CLASS[l
 
 function craftTable(rows, showProf) {
   if (!rows.length) return `<p class="dim">Not enough shared prices for this yet. They fill in as more players share.</p>`;
-  return `<div class="tbl"><table><thead><tr><th>Craft</th>${showProf ? "<th>Profession</th>" : ""}<th>Materials</th><th>Sells for</th><th>Profit</th><th>Sold a day</th><th>Gold a day</th></tr></thead><tbody>${rows
+  return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Craft</th>${showProf ? "<th>Profession</th>" : ""}<th>Materials</th><th>Sells for</th><th>Profit</th><th>Sold a day</th><th>Gold a day</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}${cooldown(r.cd)}</td>${showProf ? `<td><a href="/goldcraft/market/${slug(r.prof)}/">${esc(r.prof)}</a></td>` : ""}<td>${money(r.cost)}</td><td>${money(r.sale)}</td><td class="${r.profit >= 0 ? "pos" : "neg"}">${money(r.profit)}</td><td>${r.unitsDay ? num(r.unitsDay) : "—"}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
@@ -279,7 +279,7 @@ function cooldown(sec) {
 
 function gatherTable(rows) {
   if (!rows.length) return `<p class="dim">Not enough shared prices for this yet. They fill in as more players share.</p>`;
-  return `<div class="tbl"><table><thead><tr><th>Item</th><th>Sells for</th><th>Sold a day</th><th>Listed</th><th>Gold a day</th></tr></thead><tbody>${rows
+  return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Item</th><th>Sells for</th><th>Sold a day</th><th>Listed</th><th>Gold a day</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.each)}</td><td>${r.perDay ? num(r.perDay) : "—"}</td><td>${r.listed.toLocaleString("en-US")}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
@@ -288,7 +288,7 @@ const RAW = { Herbalism: "herbs", Mining: "ore, bars, stone and gems", Skinning:
 
 function sellerTable(rows) {
   if (!rows.length) return `<p class="dim">No sales measured here yet.</p>`;
-  return `<div class="tbl"><table><thead><tr><th>Item</th><th>Price</th><th>Sold a day</th><th>Listed</th></tr></thead><tbody>${rows
+  return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Item</th><th>Price</th><th>Sold a day</th><th>Listed</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.price)}</td><td>${num(r.perDay)}</td><td>${r.listed.toLocaleString("en-US")}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
@@ -386,7 +386,7 @@ function overviewPage(d) {
   }
   const profRows = Object.values(best).sort((a, b) => b.top.profit - a.top.profit);
   const profTable = profRows.length
-    ? `<div class="tbl"><table><thead><tr><th>Profession</th><th>Best craft right now</th><th>Profit each</th><th>Profitable crafts</th></tr></thead><tbody>${profRows
+    ? `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Profession</th><th>Best craft right now</th><th>Profit each</th><th>Profitable crafts</th></tr></thead><tbody>${profRows
         .map((b) => `<tr><td><a href="/goldcraft/market/${slug(b.prof)}/">${esc(b.prof)}</a></td><td>${esc(b.top.name)} <span class="dim">(${b.top.house})</span></td><td>${money(b.top.profit)}</td><td>${b.count}</td></tr>`)
         .join("")}</tbody></table></div>`
     : `<p class="dim">Not enough shared prices yet.</p>`;
