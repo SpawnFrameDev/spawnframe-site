@@ -66,8 +66,12 @@
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && row.scrollWidth > row.clientWidth) { row.scrollLeft += e.deltaY; e.preventDefault(); }
     }, { passive: false });
     var cur = row.querySelector("a.on");
-    if (cur) { var x = cur.offsetLeft - row.offsetLeft, w = cur.offsetWidth;
-      if (x < row.scrollLeft || x + w > row.scrollLeft + row.clientWidth) row.style.scrollBehavior = "auto", row.scrollLeft = x - row.clientWidth / 2 + w / 2, row.style.scrollBehavior = ""; }
-    upd();
+    var centre = function () {
+      if (cur) { row.style.scrollBehavior = "auto"; row.scrollLeft = (cur.offsetLeft - row.offsetLeft) - row.clientWidth / 2 + cur.offsetWidth / 2; row.style.scrollBehavior = ""; }
+      upd();
+    };
+    centre();
+    addEventListener("load", centre); // again once the fonts have set the real widths
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(centre);
   }
 })();
