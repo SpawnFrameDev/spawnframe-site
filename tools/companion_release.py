@@ -39,18 +39,8 @@ for pat, rep in [
     n += k
 page.write_text(s, encoding="utf-8")
 
-# the Companion card on the home page
-home = SITE / "index.html"
-h = home.read_text(encoding="utf-8")
-for pat, rep in [
-    (r"/goldcraft/download/GoldCraftCompanion-[\d.]+\.zip", f"/goldcraft/download/{name}"),
-    (r'<span class="meta">v[\d.]+ · Windows · free</span>', f'<span class="meta">v{version} · Windows · free</span>'),
-]:
-    h, k = re.subn(pat, rep, h)
-    if not k:
-        sys.exit(f"pattern not found on the home page: {pat}")
-    n += k
-home.write_text(h, encoding="utf-8")
+# the home page's Companion card (version and download link) is filled in by tools/stamp.py from
+# companion.json, written below
 # what the Companion checks for updates
 info_path = SITE / "goldcraft" / "companion.json"
 try:
