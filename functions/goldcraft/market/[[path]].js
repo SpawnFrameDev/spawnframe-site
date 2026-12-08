@@ -17,7 +17,7 @@ const HOUSES = [
   ["US:Normal:Neutral", "Neutral", 0.15],
 ];
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "8"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "9"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "f4174c17"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
@@ -168,7 +168,11 @@ function crafts(d, house, onlyProf) {
       const sale = valueUnit(p) * qty * (1 - cut);
       const profit = sale - cost;
       const perDay = p.perDay > 0 ? p.perDay / qty : 0;      // crafts a day the house takes
-      out.push({ prof, name, item, cd: cd || 0, cost, sale, profit, perDay, unitsDay: p.perDay || 0, goldDay: profit > 0 ? profit * perDay * SHARE : 0, listed: p.qty });
+      // crafts a day you'd make: your share of what sells, but never more than the cooldown allows
+      // one character (Mooncloth once every 4 days, transmutes once a day...) (2026-12-08)
+      const cap = cd > 0 ? 86400 / cd : Infinity;
+      const crafts = Math.min(perDay * SHARE, cap);
+      out.push({ prof, name, item, cd: cd || 0, cost, sale, profit, perDay, unitsDay: p.perDay || 0, goldDay: profit > 0 ? profit * crafts : 0, capped: perDay * SHARE > cap, listed: p.qty });
     }
   }
   return out;
@@ -274,7 +278,7 @@ function cooldown(sec) {
   if (!sec) return "";
   const days = sec / 86400;
   const txt = days >= 1.5 ? `once every ${Math.round(days)} days` : days >= 0.9 ? "once a day" : `once every ${Math.round(sec / 3600)} h`;
-  return ` <span class="dim">(cooldown: ${txt})</span>`;
+  return ` <span class="dim">(cooldown: ${txt}; gold a day is for one character)</span>`;
 }
 
 function gatherTable(rows) {
@@ -300,7 +304,7 @@ function moverList(m) {
 <div class="cols movers"><div class="mv-sell"><h4><span class="arr">▲</span> Above usual <small>good time to sell</small></h4><ul>${m.up.map(li).join("") || "<li class=dim>none</li>"}</ul></div><div class="mv-buy"><h4><span class="arr">▼</span> Below usual <small>good time to buy</small></h4><ul>${m.down.map(li).join("") || "<li class=dim>none</li>"}</ul></div></div>`;
 }
 
-const METHOD = `<details class="method"><summary>How these numbers work</summary><p>Prices are shared by players who use the free <a href="/goldcraft/">GoldCraft Companion</a>: auction house data only, nothing about anyone. A price is from the last 3 days; "usually" is the median of the last 14 days, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured by comparing scans, with at least 2 hours of data. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day; crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
+const METHOD = `<details class="method"><summary>How these numbers work</summary><p>Prices are shared by players who use the free <a href="/goldcraft/">GoldCraft Companion</a>: auction house data only, nothing about anyone. A price is from the last 3 days; "usually" is the median of the last 14 days, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured by comparing scans, with at least 2 hours of data. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day, but never more than a recipe's cooldown lets one character make (Mooncloth once every 4 days, transmutes once a day); crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
