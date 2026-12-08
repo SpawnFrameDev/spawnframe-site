@@ -1,5 +1,5 @@
 GoldCraftForever
-Copyright (c) 2026 zlee. All rights reserved.
+Copyright (c) 2026 SpawnFrame (spawnframe.dev). All rights reserved.
 
 This license covers GoldCraftForever: its code, data files, images and text, except the
 third-party material listed at the end, which keeps its own license.
@@ -7,7 +7,7 @@ third-party material listed at the end, which keeps its own license.
 WHAT YOU MAY DO
 1. Download, install and use GoldCraftForever to play World of Warcraft.
 2. Change your own installed copy for your personal use.
-3. Send changes, fixes or ideas to the author (zlee) through CurseForge. If you do, you
+3. Send changes, fixes or ideas to the author (SpawnFrame) through CurseForge. If you do, you
    give the author permission to use them in GoldCraftForever, including in future
    versions, without payment.
 

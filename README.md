@@ -25,3 +25,6 @@ Brand (`brand/`): `logo-mark.svg` is the SF interlock traced from the master PNG
 
 ## Before every commit
 Run `python3 tools/stamp.py`. It adds a version stamp (`?v=…`) to the site's CSS, JS and SVG links. Cloudflare lets browsers keep those files for up to 4 hours, so without a new stamp visitors can get a new page with an old script.
+
+## Studio standards
+This product follows the SpawnFrame studio standards (brand, design, engineering, product and release lifecycle). There is one copy, kept by SpawnFrame (`claude/design-standard.md` in the SpawnFrame project), so this repository links to it instead of keeping its own.
