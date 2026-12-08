@@ -15,7 +15,8 @@
   },
   "foreverchat": {
     "name": "ForeverChat",
-    "version": "0.7.0",
+    "version": "0.9.1",
+    "released": "2026-12-08",
     "page": "/foreverchat/",
     "download": "https://www.curseforge.com/projects/1811600",
     "wago": "https://addons.wago.io/addons/foreverchat"

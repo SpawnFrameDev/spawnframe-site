@@ -19,18 +19,18 @@
       ["c-whisper", "[Aeris] whispers: you still need Copper Ore?"],
       ["c-whisper", "To [Aeris]: yes! 40 if you have it"],
       ["c-bn", "[Sam]: logging in after dinner"] ] },
-    { name: "Loot", say: ["c-say", "Say:"], floats: ["<span class='c-white'>+34c</span>", "+<span class='c-white'>Small Egg</span>", "<span class='c-money'>Sold:</span> <span class='c-white'>Linen Cloth</span> <span class='c-white'>x2</span> <span class='fc-dim'>· 7s each</span>"], lines: [
+    { name: "Loot", say: ["c-say", "Say:"], floats: ["<span class='c-white'>+34c</span>", "+<span class='c-white'>Small Egg</span>"], lines: [
       ["c-loot", "You receive loot: <span class='c-item'>[Small Egg]</span>."],
       ["c-money", "You loot 34 Copper"],
-      ["c-sys", "A buyer has been found for your auction of <span class='c-item'>[Linen Cloth]</span>."],
       ["c-white", "Vendor: <span class='c-item'>+1g 20s</span>"] ] },
     { name: "Professions", say: ["c-say", "Say:"], floats: ["+<span class='c-white'>Raw Brilliant Smallfish</span> <span class='c-white'>x3</span>"], lines: [
       ["c-white", "You create: <span class='c-white'>Bolt of Linen Cloth</span>."],
       ["c-skill", "Your skill in Tailoring has increased to 76."],
       ["c-loot", "You receive loot: <span class='c-white'>[Raw Brilliant Smallfish]</span>."],
       ["c-white", "Raiilla Silverine creates Bolt of Linen Cloth."] ] },
-    { name: "System", say: ["c-say", "Say:"], lines: [
+    { name: "System", say: ["c-say", "Say:"], floats: ["<span class='c-money'>Sold:</span> <span class='c-white'>Linen Cloth</span> <span class='c-white'>x2</span> <span class='fc-dim'>· 7s each</span>"], lines: [
       ["c-sys", "Aeris has come online."],
+      ["c-sys", "A buyer has been found for your auction of <span class='c-item'>[Linen Cloth]</span>."],
       ["c-sys", "You have earned the achievement [Level 20]!"],
       ["c-sys", "Reputation with Stormwind increased by 25."],
       ["c-white", "GoldCraftForever: Scan done, 6,204 items."] ] }

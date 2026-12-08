@@ -34,7 +34,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <link rel="stylesheet" href="/sf-motion.css?v=3f451d90">
 <script src="/motion.js?v=498f1042" defer></script>
 <link rel="stylesheet" href="/foreverchat/foreverchat.css?v=3628fb9b">
-<script src="/foreverchat/demo.js?v=016110c5" defer></script>
+<script src="/foreverchat/demo.js?v=d52fdfc4" defer></script>
 </head>
 <body>
 <!-- analytics-body:start -->
@@ -54,7 +54,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
       <h1>ForeverChat</h1>
       <p>Sorted chat tabs for WoW Forever. Loot, crafting, group, guild, friends and system messages each get their own tab, and General goes back to being a conversation.</p>
       <div class="cta"><a class="btn primary" href="https://www.curseforge.com/projects/1811600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download free on CurseForge</a><a class="btn" href="#demo">Try the demo</a></div>
-      <p class="meta fc-meta">v<span data-v="foreverchat">0.7.0</span> · free · 6 languages · no setup</p>
+      <p class="meta fc-meta">v<span data-v="foreverchat">0.9.1</span> · free · 6 languages · no setup</p>
     </div>
     <div id="demo" class="fc-demo" aria-label="ForeverChat demo: click a tab">
       <div class="fc-tabs" role="tablist"></div>
@@ -67,14 +67,14 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
   <section id="tabs"><div class="wrap">
     <p class="eyebrow">The tabs</p>
     <h2>Every message in its place</h2>
-    <p class="lead">Six tabs after General and Combat Log. Each one can be turned off, and its messages go back to General like normal.</p>
+    <p class="lead">Six tabs after General and Combat Log. Each one can be turned off, and its messages go back to General like normal. When messages arrive in Group, Guild or Friends while you're on another tab, a small unread number shows on the tab.</p>
     <div class="cols">
       <div><span class="num">GROUP</span><h3>Party, raid and instance</h3><p>You're only ever in one group at a time, so they share a tab.</p></div>
       <div><span class="num">GUILD</span><h3>Guild and officer chat</h3><p>Your guild's conversation, without the trade spam in between.</p></div>
       <div><span class="num">FRIENDS</span><h3>Whispers from friends</h3><p>Friends list and Battle.net friends. Whispers from strangers stay in General.</p></div>
-      <div><span class="num">LOOT</span><h3>Drops and gold</h3><p>Mob and chest drops, looted gold, auction house sales, and gold in and out at vendors, the mailbox and the auction house.</p></div>
+      <div><span class="num">LOOT</span><h3>Drops and gold</h3><p>Mob and chest drops, looted gold, currency, and gold in and out at vendors, the mailbox and the auction house.</p></div>
       <div><span class="num">PROFESSIONS</span><h3>Crafting and gathering</h3><p>Your crafts, skill-ups, fishing, mining and herbalism. Other players' "creates…" spam goes here too, or nowhere if you'd rather.</p></div>
-      <div><span class="num">SYSTEM</span><h3>Game and server messages</h3><p>Achievements, XP, reputation, errors, friends coming online, and text other addons print.</p></div>
+      <div><span class="num">SYSTEM</span><h3>Game and server messages</h3><p>Achievements, XP, reputation, errors, friends coming online, auction house notices (sold, won, outbid, expired), and text other addons print.</p></div>
     </div>
   </div></section>
 
@@ -83,7 +83,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
     <h2>See what you just got</h2>
     <p class="lead">Short text floats up and fades near the middle of the screen when you loot, and when your auctions sell. Quick repeats of the same item add up on one line.</p>
     <div class="cols">
-      <div><span class="num">LOOT</span><h3>+38c, +Frilled Lichen x3</h3><p>Money and items from mobs, chests, fishing, herbs and ore, with the item's icon and quality color. Only your own loot.</p></div>
+      <div><span class="num">LOOT</span><h3>+38c, +Frilled Lichen x3</h3><p>Money and items from mobs, chests, fishing, herbs and ore, with the item's icon and quality color, plus quest and mail money. Only your own loot.</p></div>
       <div><span class="num">SOLD</span><h3>Sold: Linen Cloth · 7s each</h3><p>Wherever you are when it sells, with the price you listed it at (before the auction house cut).</p></div>
       <div><span class="num">MORE</span><h3>Won, outbid, expired</h3><p>Every auction notice has its own checkbox, plus posted and cancelled if you want them.</p></div>
       <div><span class="num">YOURS</span><h3>Your size, your spot</h3><p>A size slider in the settings, <code>/fchat move</code> to put it anywhere, and one switch to turn it all off.</p></div>
