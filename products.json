@@ -5,7 +5,8 @@
     "version": "0.39.0",
     "released": "2026-12-07",
     "page": "/goldcraft/",
-    "download": "https://www.curseforge.com/wow/addons/goldcraftforever"
+    "download": "https://www.curseforge.com/wow/addons/goldcraftforever",
+    "wago": "https://addons.wago.io/addons/goldcraftforever"
   },
   "companion": {
     "name": "GoldCraft Companion",
@@ -16,6 +17,7 @@
     "name": "ForeverChat",
     "version": "0.7.0",
     "page": "/foreverchat/",
-    "download": "https://www.curseforge.com/projects/1811600"
+    "download": "https://www.curseforge.com/projects/1811600",
+    "wago": "https://addons.wago.io/addons/foreverchat"
   }
 }

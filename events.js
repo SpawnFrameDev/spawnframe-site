@@ -21,6 +21,7 @@
     if (!a) return;
     var h = a.getAttribute("href") || "";
     if (/curseforge\.com/.test(h)) ev("curseforge_click", { product: product(h), place: place(a), page: location.pathname });
+    else if (/addons\.wago\.io/.test(h)) ev("wago_click", { product: product(h), place: place(a), page: location.pathname });
     else if (/GoldCraftCompanion-[\d.]+\.zip/.test(h)) ev("companion_download", { place: place(a), page: location.pathname });
     else if (/paypal\.me/.test(h)) ev("tip_click", { place: place(a) });
     else if (/^\/goldcraft\/start\/|^\/help\//.test(h)) ev("help_click", { place: place(a), page: location.pathname });
