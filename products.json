@@ -2,8 +2,8 @@
   "_about": "One place for each product's version and links. tools/stamp.py copies versions into every page (<span data-v=\"key\">). The Companion's own version, size and SHA-256 live in goldcraft/companion.json (its updater reads that file), written by tools/companion_release.py.",
   "goldcraftforever": {
     "name": "GoldCraftForever",
-    "version": "0.38.0",
-    "released": "2026-12-06",
+    "version": "0.39.0",
+    "released": "2026-12-07",
     "page": "/goldcraft/",
     "download": "https://www.curseforge.com/wow/addons/goldcraftforever"
   },
