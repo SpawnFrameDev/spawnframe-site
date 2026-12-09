@@ -78,18 +78,34 @@ function notFound() {
 // market from Supabase when its own cached copy ran out, about 200 KB each time, ~120 times a day.
 // Last known good (2026-12-07): every fresh copy is also saved in Workers KV (MARKET_KV), one copy for
 // the whole world that isn't evicted like the cache. If Supabase can't be reached, that copy is shown
-// with when it was saved. Read order: this data centre's cache, then Supabase, then KV.
+// with when it was saved.
+// From the price job (2026-12-09): public_market() grew past Supabase's 3-second limit for public calls
+// when the database is cold, which is nearly every time a page asks (once every few hours), so pages sat
+// on the saved copy. Now the hourly price job (goldcraft-prices, tools/market.py) asks instead, retrying
+// as needed, and saves the answer to PRICES_KV as "market" (US houses only, ~1/4 the size).
+// Read order: this data centre's cache, then the price job's copy if under 2 hours old, then Supabase,
+// then the newest older copy (the job's or the last good one), shown with when it was saved.
+const JOB_FRESH = 2 * 3600;
 async function load(origin, context) {
-  const dataKey = new Request(origin + "/__market_data?v=1");
+  const dataKey = new Request(origin + "/__market_data?v=2");
   const cache = caches.default;
-  const kv = context && context.env && context.env.MARKET_KV;
+  const env = (context && context.env) || {};
+  const kv = env.MARKET_KV;
   const hit = await cache.match(dataKey);
   if (hit) { const j = await hit.json(); const d = parse(j); if (j.__stale) d.stale = j.__stale; return d; }
+  let job = null;
+  if (env.PRICES_KV) { try { job = await env.PRICES_KV.get("market", "json"); } catch (e) { job = null; } }
+  if (job && job.j && Math.floor(Date.now() / 1000) - job.saved < JOB_FRESH) {
+    if (context) context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(job.j), {
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" },
+    })));
+    return parse(job.j);
+  }
   try {
     return await loadFresh(origin, context, cache, dataKey, kv);
   } catch (e) {
-    if (!kv) throw e;
-    const saved = await kv.get("market", "json");
+    let saved = kv ? await kv.get("market", "json") : null;
+    if (job && job.j && (!saved || !saved.j || job.saved > saved.saved)) saved = job;
     if (!saved || !saved.j) throw e;
     const j = { ...saved.j, __stale: saved.saved };
     if (context) context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
