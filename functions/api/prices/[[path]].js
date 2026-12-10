@@ -13,7 +13,12 @@ const RULESETS = ["Normal", "PvP", "RP", "RPPvP"];
 export async function onRequest({ request, params, env, waitUntil }) {
   const parts = (params.path || []).filter(Boolean);
   const cache = caches.default;
-  const hit = await cache.match(request);
+  // cache by the path (and ?ruleset= where it counts), never the whole address: made-up query strings
+  // would otherwise skip the cache and read 1.8 MB from KV every time (security review, 2026-12-10)
+  const url = new URL(request.url);
+  const rsParam = url.searchParams.get("ruleset");
+  const cacheKey = new Request(url.origin + url.pathname + (parts[1] === "day" && RULESETS.includes(rsParam) ? "?ruleset=" + rsParam : ""));
+  const hit = await cache.match(cacheKey);
   if (hit) return hit;
   if (!env.PRICES_KV) return json({ error: "not configured" }, 503, 0);
 
@@ -40,7 +45,7 @@ export async function onRequest({ request, params, env, waitUntil }) {
     const region = parts[0], day = parts[2].replace(".json", "");
     const d = await env.PRICES_KV.get(`day:${region}:${day}`, "json");
     if (!d) return json({ error: "no data for that day" }, 404, 600);
-    const rs = new URL(request.url).searchParams.get("ruleset");
+    const rs = rsParam;
     body = { v: 1, region, day: d.day, houses: {} };
     for (const [hid, items] of Object.entries(d.houses)) {
       const m = (d.map[hid] || {}).market || `house:${hid}`;
@@ -52,7 +57,7 @@ export async function onRequest({ request, params, env, waitUntil }) {
     return json({ error: "not found" }, 404, 3600);
   }
   const res = json(body, 200, maxAge);
-  waitUntil(cache.put(request, res.clone()));
+  waitUntil(cache.put(cacheKey, res.clone()));
   return res;
 }
 
