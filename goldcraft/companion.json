@@ -1,17 +1,12 @@
 {
-  "version": "0.8.0",
-  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.8.0.zip",
-  "sha256": "f46244f7cade8595261fc51ed610dacb881711811ab4d621dec07680e335d924",
-  "bytes": 18830988,
-  "released": "2026-12-08",
+  "version": "0.8.1",
+  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.8.1.zip",
+  "sha256": "1f615b481753d17b797d48e7fbd59a8923e859c4447cb9998e9a0545e025e7d4",
+  "bytes": 18964386,
+  "released": "2026-12-10",
   "min_version": "0.0.0",
   "notes": [
-    "A new look and a home page worth opening: since you last played (gold, what your stock is worth now, the biggest moves) and a short list of what's worth doing next, from your own items and prices.",
-    "Watchlist and alerts: watch any item for a price below or above a number, or well under or over its usual price. Checked every hour; you get a Windows notification (quiet hours in settings) and GoldCraftForever tells you at login.",
-    "Best time to sell: for each item, a day-by-hour grid of when it sells at your houses, learned from Blizzard's hourly snapshots while the Companion runs.",
-    "Plan next session: put what to buy, make and sell in a plan with a gold budget; it becomes Today's plan in GoldCraftForever 0.40 the next time you log in.",
-    "Stock not selling: what you've held two weeks or more, with whether to drop the price or vendor it.",
-    "Professions: every profession's best crafts at each house, buying every material, with what your characters already know.",
-    "Hourly prices from Blizzard: every auction house of your region and ruleset, from Blizzard's own hourly snapshots, with a usual price from daily history and sales a day for every item, even houses nobody has scanned. They reach the game through the data addon; your own newer scans still win. It also tells you when your scans look like another ruleset's houses (GoldCraftForever set to the wrong ruleset). Turn it off on the Online page."
+    "The new GoldCraft icon, sharper in the taskbar and the tray.",
+    "Feature counts: the Companion now sends how often each page of GoldCraftForever and this app gets used (counts only, never items, prices, gold or names), so SpawnFrame can see what to improve or drop. Turn it off on the Online page, which also deletes what was sent. spawnframe.dev/privacy"
   ]
 }
