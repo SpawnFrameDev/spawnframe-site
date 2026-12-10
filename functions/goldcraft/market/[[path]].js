@@ -22,6 +22,7 @@ const CSS_V = "f4174c17"; // tools/stamp.py keeps this in step with goldcraft/ma
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
 const EVENTS_V = "81d3d0d3"; // /events.js
+const CONSENT_V = "7fc6fb93"; // /consent.js
 const MARKET_JS_V = "78e0ff4a"; // goldcraft/market.js
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
@@ -41,7 +42,7 @@ export async function onRequest(context) {
   const prof = parts.length ? BY_SLUG[parts[0]] : null;
 
   const cache = caches.default;
-  const key = new Request(url.origin + url.pathname + "?t=" + TEMPLATE + CSS_V + MOTION_V + MOTION_JS_V + MARKET_JS_V + EVENTS_V + CHROME_V);
+  const key = new Request(url.origin + url.pathname + "?t=" + TEMPLATE + CSS_V + MOTION_V + MOTION_JS_V + MARKET_JS_V + EVENTS_V + CONSENT_V + CHROME_V);
   const hit = await cache.match(key);
   if (hit) {
     // the stored copy carries the server cache's 3 hours; browsers should always ask again
@@ -338,7 +339,7 @@ gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_per
 try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update', {analytics_storage: c === 'yes' ? 'granted' : 'denied'}); } catch (e) {}
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
 </script>
-<script src="/consent.js" defer></script>
+<script src="/consent.js?v=${CONSENT_V}" defer></script>
 <script src="/events.js?v=${EVENTS_V}" defer></script>
 <!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -369,7 +370,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 ${HEADER}
 <nav class="mk-profs" aria-label="Market pages"><div class="wrap"><a class="ov${prof ? "" : " on"}" href="/goldcraft/market/"${prof ? "" : ' aria-current="page"'}>Overview</a><span class="sep" aria-hidden="true"></span><button type="button" class="scr l" aria-label="Scroll professions left" hidden>‹</button><div class="row">
   ${PROFS.map((p) => `<a href="/goldcraft/market/${slug(p)}/"${p === prof ? ' class="on" aria-current="page"' : ""}>${esc(p)}</a>`).join("")}
-</div><button type="button" class="scr r" aria-label="Scroll professions right" hidden>›</button><label class="pick">Showing <select onchange="location.href=this.value"><option value="/goldcraft/market/"${prof ? "" : " selected"}>Overview: all professions</option>${PROFS.map((p) => `<option value="/goldcraft/market/${slug(p)}/"${p === prof ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label></div></nav>
+</div><button type="button" class="scr r" aria-label="Scroll professions right" hidden>›</button><label class="pick">Showing <select data-sf="go"><option value="/goldcraft/market/"${prof ? "" : " selected"}>Overview: all professions</option>${PROFS.map((p) => `<option value="/goldcraft/market/${slug(p)}/"${p === prof ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label></div></nav>
 <main class="wrap market">
 <section class="hero mk-hero">
   <img class="crest-img" src="/goldcraft/art/emblem_market.webp" alt="" width="76" height="76">

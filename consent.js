@@ -39,4 +39,24 @@
   window.sfCookieChoice = function () { banner(true); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { banner(false); });
   else banner(false);
+
+  // Page controls (2026-12-10): handled here instead of onclick="" attributes, so the site's
+  // Content-Security-Policy can refuse every inline handler. data-sf="menu" opens the phone menu,
+  // "cookie" brings back the cookie choice, "go" (a <select>) opens the page picked.
+  document.addEventListener("click", function (e) {
+    var el = e.target && e.target.closest && e.target.closest("[data-sf]");
+    if (!el) return;
+    var what = el.getAttribute("data-sf");
+    if (what === "menu") {
+      var top = el.closest(".top"), open = top.classList.toggle("open");
+      el.setAttribute("aria-expanded", open ? "true" : "false");
+    } else if (what === "cookie") {
+      e.preventDefault();
+      banner(true);
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var el = e.target;
+    if (el && el.getAttribute && el.getAttribute("data-sf") === "go" && el.value) location.href = el.value;
+  });
 })();

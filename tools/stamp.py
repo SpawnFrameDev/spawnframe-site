@@ -97,6 +97,7 @@ if fn.is_file():
     new = re.sub(r'const MOTION_V = "[0-9a-f]+"', f'const MOTION_V = "{h("goldcraft/motion.css")}"', new)
     new = re.sub(r'const MOTION_JS_V = "[0-9a-f]+"', f'const MOTION_JS_V = "{h("motion.js")}"', new)
     new = re.sub(r'const EVENTS_V = "[0-9a-f]+"', f'const EVENTS_V = "{h("events.js")}"', new)
+    new = re.sub(r'const CONSENT_V = "[0-9a-f]+"', f'const CONSENT_V = "{h("consent.js")}"', new)
     new = re.sub(r'const MARKET_JS_V = "[0-9a-f]+"', f'const MARKET_JS_V = "{h("goldcraft/market.js")}"', new)
     new = re.sub(r'/goldcraft/goldcraft\.css\?v=[0-9a-f]+', f'/goldcraft/goldcraft.css?v={h("goldcraft/goldcraft.css")}', new)
     if new != text:
