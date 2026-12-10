@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Functions (and the security headers in functions/_middleware.js) run for pages, not for images, styles, scripts or fonts. .json and .zip stay included: /api/prices/*.json and the download counter are functions.",
+  "include": ["/*"],
+  "exclude": ["/*.css", "/*.js", "/*.webp", "/*.png", "/*.jpg", "/*.svg", "/*.ico", "/*.gif", "/*.woff2", "/*.webmanifest", "/*.xml", "/*.txt", "/cdn-cgi/*"]
+}

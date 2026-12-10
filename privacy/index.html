@@ -11,7 +11,7 @@ gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_per
 try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update', {analytics_storage: c === 'yes' ? 'granted' : 'denied'}); } catch (e) {}
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K89J6D5Z');
 </script>
-<script src="/consent.js?v=e08fabc7" defer></script>
+<script src="/consent.js?v=7fc6fb93" defer></script>
 <script src="/events.js?v=81d3d0d3" defer></script>
 <!-- analytics:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,7 +41,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <header class="top"><div class="wrap">
   <a class="brand" href="/" aria-label="SpawnFrame home"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="30" height="30"><span>SpawnFrame</span></a>
   <nav class="gnav" id="gnav" aria-label="Main"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a></nav>
-  <div class="hdr-r"><button type="button" class="menu-btn" aria-expanded="false" aria-controls="gnav" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button></div>
+  <div class="hdr-r"><button type="button" class="menu-btn" aria-expanded="false" aria-controls="gnav" data-sf="menu"><span aria-hidden="true"></span>Menu</button></div>
 </div></header>
 <!-- header:end -->
 <main class="wrap"><article class="prose">
@@ -62,7 +62,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <p>This site has no accounts and no ads. To see which pages help players and how people find them, it counts visits two ways:</p>
 <ul>
 <li><strong>Cloudflare Web Analytics:</strong> sets no cookies, doesn't follow you across sites and doesn't identify you. SpawnFrame only sees totals (pages, countries, browsers, referring sites).</li>
-<li><strong>Google Analytics</strong>, loaded through Google Tag Manager: uses first-party cookies to tell new visits from returning ones and to see which pages and searches bring people here. SpawnFrame only sees totals in Google's reports; nothing is sold or used for ads, and Google's ad features are switched off. In the EU, EEA, UK and Switzerland it sets no cookies unless you click Accept on the banner; until then Google only gets cookieless pings. Elsewhere it's on by default. You can change your choice any time: <a href="#" onclick="window.sfCookieChoice&&window.sfCookieChoice();return false;">Cookie choice</a>. Google's handling is described in <a href="https://policies.google.com/privacy">Google's privacy policy</a>, and you can opt out everywhere with <a href="https://tools.google.com/dlpage/gaoptout">Google's opt-out add-on</a>.</li>
+<li><strong>Google Analytics</strong>, loaded through Google Tag Manager: uses first-party cookies to tell new visits from returning ones and to see which pages and searches bring people here. SpawnFrame only sees totals in Google's reports; nothing is sold or used for ads, and Google's ad features are switched off. In the EU, EEA, UK and Switzerland it sets no cookies unless you click Accept on the banner; until then Google only gets cookieless pings. Elsewhere it's on by default. You can change your choice any time: <a href="#" data-sf="cookie">Cookie choice</a>. Google's handling is described in <a href="https://policies.google.com/privacy">Google's privacy policy</a>, and you can opt out everywhere with <a href="https://tools.google.com/dlpage/gaoptout">Google's opt-out add-on</a>.</li>
 </ul>
 <p> It is hosted on Cloudflare, which, like any web host, processes basic request information (such as your IP address) to deliver pages and protect the site from abuse. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Tips are handled entirely by PayPal; SpawnFrame only sees what PayPal shows any payee (your name, email and the amount).</p>
 
@@ -95,7 +95,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <!-- footer:start -->
 <footer class="foot"><div class="wrap">
   <div><a class="brand" href="/"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="28" height="28"><span>SpawnFrame</span></a><span class="tag">Where ideas take shape</span></div>
-  <nav aria-label="Footer"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="#" onclick="if(window.sfCookieChoice){sfCookieChoice()}return false">Cookie choice</a><a href="/#support">Tip jar</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
+  <nav aria-label="Footer"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="#" data-sf="cookie">Cookie choice</a><a href="/#support">Tip jar</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
   <div class="legal">© 2026 SpawnFrame. GoldCraftForever, the GoldCraft Companion and ForeverChat are not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and its item names belong to Blizzard.</div>
 </div></footer>
 <!-- footer:end -->
