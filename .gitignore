@@ -1,0 +1,3 @@
+# local dev server (wrangler pages dev) state: never commit
+.wrangler/
+node_modules/
