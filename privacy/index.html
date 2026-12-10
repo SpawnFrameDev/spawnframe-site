@@ -46,12 +46,12 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <!-- header:end -->
 <main class="wrap"><article class="prose">
 <h1>Privacy</h1>
-<p class="updated">Last updated 8 December 2026</p>
+<p class="updated">Last updated 9 December 2026</p>
 <p>SpawnFrame makes small, free tools. This page explains in plain words what data they use and where it goes. If anything here is unclear, email <a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a>.</p>
 <div class="in-short">
 <p><b>In short</b></p>
 <ul>
-<li><b>The addons</b> (GoldCraftForever, ForeverChat) keep everything in your game folder. GoldCraftForever only shares auction house prices with other players if you turn that on; ForeverChat sends nothing anywhere.</li>
+<li><b>The addons</b> (GoldCraftForever, ForeverChat) keep everything in your game folder. GoldCraftForever only shares auction house prices with other players if you turn that on, and counts which of its pages and features you use (counts only; they only leave your PC through the GoldCraft Companion, and you can turn them off); ForeverChat sends nothing anywhere.</li>
 <li><b>The GoldCraft Companion</b> keeps your data on your PC. If you choose, it shares auction house prices (never anything about you or your characters) using a random ID, with no account. Signing in by email is only for an optional backup. You can delete what you shared at any time.</li>
 <li><b>This website</b> has no accounts and no ads. It counts visits with Cloudflare and Google Analytics; in Europe and the UK, Google sets no cookies unless you click Accept.</li>
 <li><b>Nothing is sold</b>, and nothing is used for advertising.</li>
@@ -68,7 +68,8 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 
 <h2>GoldCraftForever (the addon)</h2>
 <ul>
-  <li><strong>Everything is stored on your own computer,</strong> in the game's saved-variables file for the addon. SpawnFrame never receives it.</li>
+  <li><strong>Everything is stored on your own computer,</strong> in the game's saved-variables file for the addon. SpawnFrame never receives it, apart from the feature counts below if you use the Companion.</li>
+<li><strong>Feature counts</strong> (from version 0.40.1, on by default, can be turned off): the addon counts, per day, how many times each of its pages is opened and each feature is used, such as the Market page, Today's plan, Routes, Leveling, an auction house scan or the Post button. Only the page or feature's fixed name and a number are kept: never items, prices, gold, names, characters, or anything you type. The last 30 days are kept in the saved-variables file. The addon can't send them anywhere; they only leave your PC if you use the GoldCraft Companion (below). Turn them off in <i>Settings › Support</i> or with <code>/gcf usage off</code>, which also deletes what's been counted.</li>
   <li><strong>Sharing with friends and other players is opt-in</strong> and off by default. When you turn it on, only auction house data is shared: item prices, how many are listed, and sales estimates worked out from comparing scans.</li>
   <li><strong>Never shared:</strong> your bags, bank, gold, recipes, characters, farming spots, ledger, alerts or anything else personal.</li>
   <li>Shared scans travel through the game's own addon messages. Like any in-game message, the receiving player's addon can see the sending character's name. You can choose not to show your name on scans you share.</li>
@@ -83,9 +84,10 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
     <li><b>Signing in by email</b> is optional and only needed for your own backup. It uses your email address and a one-time link. Accounts and data are run by <a href="https://supabase.com/privacy">Supabase</a> (servers in the eastern US); the sign-in emails are sent by <a href="https://resend.com/legal/privacy-policy">Resend</a>. SpawnFrame can see your email address and what you uploaded; it is never sold or shared with anyone else.</li>
     <li><b>Shared prices</b> (once you choose Sounds good on the first screen; can be turned off): item prices, how many are listed, sales estimates worked out from comparing scans, and when each scan was made. Every Companion user can see them, along with counts of how many players shared at each auction house. They carry no character names. Everyone's prices are combined: the newest price of each item is kept, and each day's price is the middle value of everyone's uploads that day. Your raw uploads are kept for 2 days while that is worked out; shared history is kept for 45 days. A latest price or sales figure that came from you stays tied to a random account number, so you can delete it.</li>
     <li><b>Your own backup</b> (off unless you turn it on): your characters, professions and recipes, ledger, gold and bags. Only you can see it, enforced by the database itself.</li>
-    <li><b>Download counts:</b> when the Companion is downloaded, from this site or by the Companion updating itself, the website adds one to a count for that version and day. Only the number is kept: nothing about who downloaded it.</li>
+    <li><b>Feature counts</b> (from version 0.8.1, on by default, can be turned off on the Companion's Online page): the Companion reads the addon's feature counts (above) and its own page visits, and sends them with its random ID, so SpawnFrame can see which pages and features get used and which don't. Nothing else goes with them. They're kept for 90 days, then deleted. If the counts are off in the addon or in the Companion, nothing is sent.</li>
+<li><b>Download counts:</b> when the Companion is downloaded, from this site or by the Companion updating itself, the website adds one to a count for that version and day. Only the number is kept: nothing about who downloaded it.</li>
     <li><b>Checking for updates</b> (can be turned off): about once a day the Companion reads a small file from spawnframe.dev saying what the newest version is. Like visiting any web page, Cloudflare sees that a request was made; nothing in it says who you are. Updates are only installed when you click Update, unless you turn on installing them automatically.</li>
-    <li><b>Deleting:</b> the Companion's Online page has <i>Delete my online data</i>, which straight away removes everything linked to your account: your raw uploads, your backup, and any latest price or sales figure that came from you. A day's combined price that your upload helped form isn't tied to anyone, so it stays, like a vote that has been counted. To close the sign-in account itself, email hello@spawnframe.dev from the same address. Uninstalling is deleting the app and the folder above.</li>
+    <li><b>Deleting:</b> the Companion's Online page has <i>Delete my online data</i>, which straight away removes everything linked to your account: your raw uploads, your backup, your feature counts, and any latest price or sales figure that came from you. A day's combined price that your upload helped form isn't tied to anyone, so it stays, like a vote that has been counted. To close the sign-in account itself, email hello@spawnframe.dev from the same address. Uninstalling is deleting the app and the folder above.</li>
   </ul>
   <h2>contact</h2>
 <p>Questions or a request to delete data: <a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a>.</p>
