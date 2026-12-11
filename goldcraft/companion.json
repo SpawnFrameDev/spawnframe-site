@@ -1,12 +1,11 @@
 {
-  "version": "0.8.2",
-  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.8.2.zip",
-  "sha256": "99fc70679afa264869ae22168f9f7fafb77e75c7c66df1601f1045b082c32535",
-  "bytes": 20134570,
-  "released": "2026-12-10",
+  "version": "0.8.3",
+  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.8.3.zip",
+  "sha256": "70fbf9ad04723d13adf05145ee6a9e7b22d4e0361ac2e99cdf7a5cda051acc53",
+  "bytes": 20136977,
+  "released": "2026-12-11",
   "min_version": "0.0.0",
   "notes": [
-    "Safer sign-in: the Companion's saved sign-in is now encrypted with Windows' own protection, so only your Windows account on this PC can use it. It happens by itself.",
-    "Newer, safer connections: built on Python 3.14 with OpenSSL 3.5, so its connections to SpawnFrame's servers use post-quantum encryption."
+    "Ledger fix: GoldCraftForever before 0.40.2 recorded an auction sale twice when you took its gold from the mailbox, so the Ledger's income and net were too high. The Companion removes those extra lines from its copy once, and sends the corrected Ledger to your online backup if you use it. Update GoldCraftForever to 0.40.2 too."
   ]
 }
