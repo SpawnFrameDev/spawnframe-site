@@ -112,7 +112,9 @@ function notFound() {
 // Per market (2026-12-14): one KV key per game market ("market:us-normal", ...), so a page only reads and
 // parses its own three houses. The old single "market" key is US Normal and is still read as a fallback.
 // A copy without a prices list isn't used (the job also refuses to save one that shrank badly).
-const JOB_FRESH = 2 * 3600;
+// GitHub runs the "every half hour" job every 1-1.5 hours in practice (Dec 2026), so 3 hours, not 2,
+// before a page asks Supabase itself.
+const JOB_FRESH = 3 * 3600;
 const usable = (x) => !!(x && x.j && Array.isArray(x.j.prices));
 async function kvCopy(store, market) {
   if (!store) return null;
