@@ -31,6 +31,8 @@ export async function onRequest({ request, params, env, waitUntil }) {
       body.regions[region] = { t: l.t, houses: Object.fromEntries(Object.entries(l.houses).map(([hid, h]) =>
         [hid, { market: (l.map[hid] || {}).market || null, verified: !!(l.map[hid] || {}).verified, name: h.name, t: h.t, items: Object.keys(h.items).length }])) };
     }
+    // the market pages' saved copies, per game market: when saved, how many prices (2026-12-14)
+    body.market = await env.PRICES_KV.get("market:status", "json");
   } else if (parts.length === 2 && /^(us|eu)$/.test(parts[0]) && /^(Normal|PvP|RP|RPPvP)\.json$/.test(parts[1])) {
     const region = parts[0], rs = parts[1].replace(".json", "");
     const l = await env.PRICES_KV.get(`latest:${region}`, "json");
