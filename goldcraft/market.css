@@ -128,3 +128,12 @@ html:not(.mk-tabbed) .mk-tabs { position: static; }
 .market .mv-buy h4 small { color: #08182b; background: linear-gradient(#a9d6fa, #5ba8e8); }
 
 .market .mk-stale { max-width: 640px; margin: 14px auto 0; padding: 10px 14px; border-radius: 6px; font-size: 14px; color: #f3d9a0; border: 1px solid #8a6a2a; background: rgba(227,187,94,0.08); }
+
+/* ---- Realm picker (2026-12-14): which region and ruleset the prices are for ---- */
+.market .mk-market { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; }
+.market .mk-market .lbl { font: 13px var(--mono); color: var(--faint); margin-right: 4px; }
+.market .mk-market a { padding: 6px 12px; border-radius: 999px; font-size: 14px; color: var(--muted); text-decoration: none; border: 1px solid var(--rim);
+  transition: color .15s, background-color .15s, border-color .15s; }
+.market .mk-market a:hover { color: var(--gold-bright); border-color: var(--gold); }
+.market .mk-market a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.market .mk-market a.on { color: #2b1b08; background: linear-gradient(#f4d683, #c9973a); border-color: transparent; font-weight: 600; }

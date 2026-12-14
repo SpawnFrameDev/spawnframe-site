@@ -6,19 +6,15 @@
 // price or from a vendor (whichever is cheaper), after the auction house cut (5%, Neutral 15%).
 import RECIPES from "../../_lib/recipes.js";
 import { HEADER, FOOTER } from "../../_lib/chrome.js";
+import { MARKETS, DEFAULT_MARKET, BY_MARKET, housesOf } from "../../_lib/markets.js";
 // the shared header and footer change the page too: part of the cache key
 const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); })();
 
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
-const HOUSES = [
-  ["US:Normal:Alliance", "Alliance", 0.05],
-  ["US:Normal:Horde", "Horde", 0.05],
-  ["US:Normal:Neutral", "Neutral", 0.15],
-];
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "9"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "bcca1bc2"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const TEMPLATE = "10"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "e7d3d8ac"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
 const EVENTS_V = "81d3d0d3"; // /events.js
@@ -40,33 +36,60 @@ export async function onRequest(context) {
   if (parts.length > 1 || (parts.length === 1 && !BY_SLUG[parts[0]])) return notFound();
   if (!url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname + "/", 301);
   const prof = parts.length ? BY_SLUG[parts[0]] : null;
+  const pick = chooseMarket(request, url);
+  const market = pick.market;
 
   const cache = caches.default;
-  const key = new Request(url.origin + url.pathname + "?t=" + TEMPLATE + CSS_V + MOTION_V + MOTION_JS_V + MARKET_JS_V + EVENTS_V + CONSENT_V + CHROME_V);
-  const hit = await cache.match(key);
-  if (hit) {
+  const key = new Request(url.origin + url.pathname + "?m=" + market.slug + (pick.explicit ? "1" : "0") + "&t=" + TEMPLATE + CSS_V + MOTION_V + MOTION_JS_V + MARKET_JS_V + EVENTS_V + CONSENT_V + CHROME_V);
+  let res = await cache.match(key);
+  if (res) {
     // the stored copy carries the server cache's 3 hours; browsers should always ask again
-    const h = new Headers(hit.headers); h.set("Cache-Control", "no-cache");
-    return new Response(hit.body, { status: hit.status, headers: h });
+    const h = new Headers(res.headers); h.set("Cache-Control", "no-cache");
+    res = new Response(res.body, { status: res.status, headers: h });
+  } else {
+    let data = null;
+    try { data = await load(url.origin, context, market); } catch (e) { data = null; }
+    if (data) { data.market = market; data.houses = housesOf(market); data.explicit = pick.explicit; }
+    const stale = !!(data && data.stale);
+    const html = data ? (prof ? professionPage(prof, data) : overviewPage(data)) : unavailablePage(prof, market);
+    // No data at all: 503 with Retry-After, so search engines come back later instead of indexing an
+    // empty page (2026-12-14; it was a 200 before, which likely deepened the Dec 6-9 search dip).
+    res = new Response(html, {
+      status: data ? 200 : 503,
+      headers: data
+        ? { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" }
+        : { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "600" },
+    });
+    if (data) {
+      const stored = res.clone();
+      // an older saved copy is only kept 10 minutes, so the page recovers soon after the service does
+      const h = new Headers(stored.headers); h.set("Cache-Control", `public, max-age=${stale ? 600 : CACHE_SECONDS}`);
+      context.waitUntil(cache.put(key, new Response(stored.body, { headers: h })));
+    }
   }
-
-  let data = null;
-  try { data = await load(url.origin, context); } catch (e) { data = null; }
-  const stale = !!(data && data.stale);
-  const html = data ? (prof ? professionPage(prof, data) : overviewPage(data)) : unavailablePage(prof);
-  const res = new Response(html, {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": data ? "no-cache" : "no-store",
-    },
-  });
-  if (data) {
-    const stored = res.clone();
-    // an older saved copy is only kept 10 minutes, so the page recovers soon after the service does
-    const h = new Headers(stored.headers); h.set("Cache-Control", `public, max-age=${stale ? 600 : CACHE_SECONDS}`);
-    context.waitUntil(cache.put(key, new Response(stored.body, { headers: h })));
+  // a market picked on purpose is remembered for next time (never stored in the shared cache)
+  if (pick.explicit) {
+    res = new Response(res.body, res);
+    res.headers.append("Set-Cookie", `sf_market=${market.slug}; Path=/goldcraft/market/; Max-Age=31536000; SameSite=Lax; Secure`);
   }
   return res;
+}
+
+// Which game market to show (2026-12-14): one picked from the links on the page (?market=eu-pvp), then
+// the one picked last time (cookie), then a guess from where the visitor is (Europe → EU, everyone else
+// → US, which Oceania shares), then US Normal. Crawlers always get US Normal, so what's indexed is
+// stable. The picker on every page shows the choice and changes it.
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|fetch|python|curl|wget/i;
+function chooseMarket(request, url) {
+  const q = url.searchParams.get("market");
+  if (q && BY_MARKET[q]) return { market: BY_MARKET[q], explicit: true };
+  const ua = request.headers.get("User-Agent") || "";
+  if (BOT.test(ua)) return { market: DEFAULT_MARKET, explicit: false };
+  const c = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)sf_market=([a-z-]+)/);
+  if (c && BY_MARKET[c[1]]) return { market: BY_MARKET[c[1]], explicit: false };
+  const cont = request.cf && request.cf.continent;
+  if (cont === "EU") return { market: BY_MARKET["eu-normal"], explicit: false };
+  return { market: DEFAULT_MARKET, explicit: false };
 }
 
 function notFound() {
@@ -83,31 +106,41 @@ function notFound() {
 // From the price job (2026-12-09): public_market() grew past Supabase's 3-second limit for public calls
 // when the database is cold, which is nearly every time a page asks (once every few hours), so pages sat
 // on the saved copy. Now the hourly price job (goldcraft-prices, tools/market.py) asks instead, retrying
-// as needed, and saves the answer to PRICES_KV as "market" (US houses only, ~1/4 the size).
+// as needed, and saves the answer to PRICES_KV.
 // Read order: this data centre's cache, then the price job's copy if under 2 hours old, then Supabase,
 // then the newest older copy (the job's or the last good one), shown with when it was saved.
+// Per market (2026-12-14): one KV key per game market ("market:us-normal", ...), so a page only reads and
+// parses its own three houses. The old single "market" key is US Normal and is still read as a fallback.
+// A copy without a prices list isn't used (the job also refuses to save one that shrank badly).
 const JOB_FRESH = 2 * 3600;
-async function load(origin, context) {
-  const dataKey = new Request(origin + "/__market_data?v=2");
+const usable = (x) => !!(x && x.j && Array.isArray(x.j.prices));
+async function kvCopy(store, market) {
+  if (!store) return null;
+  let x = null;
+  try { x = await store.get("market:" + market.slug, "json"); } catch (e) { x = null; }
+  if (!usable(x) && market === DEFAULT_MARKET) { try { x = await store.get("market", "json"); } catch (e) { x = null; } }
+  return usable(x) ? x : null;
+}
+async function load(origin, context, market) {
+  const dataKey = new Request(origin + "/__market_data?v=3&m=" + market.slug);
   const cache = caches.default;
   const env = (context && context.env) || {};
   const kv = env.MARKET_KV;
   const hit = await cache.match(dataKey);
   if (hit) { const j = await hit.json(); const d = parse(j); if (j.__stale) d.stale = j.__stale; return d; }
-  let job = null;
-  if (env.PRICES_KV) { try { job = await env.PRICES_KV.get("market", "json"); } catch (e) { job = null; } }
-  if (job && job.j && Math.floor(Date.now() / 1000) - job.saved < JOB_FRESH) {
+  const job = await kvCopy(env.PRICES_KV, market);
+  if (job && Math.floor(Date.now() / 1000) - job.saved < JOB_FRESH) {
     if (context) context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(job.j), {
       headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" },
     })));
     return parse(job.j);
   }
   try {
-    return await loadFresh(origin, context, cache, dataKey, kv);
+    return await loadFresh(context, cache, dataKey, kv, market);
   } catch (e) {
-    let saved = kv ? await kv.get("market", "json") : null;
-    if (job && job.j && (!saved || !saved.j || job.saved > saved.saved)) saved = job;
-    if (!saved || !saved.j) throw e;
+    let saved = await kvCopy(kv, market);
+    if (job && (!saved || job.saved > saved.saved)) saved = job;
+    if (!saved) throw e;
     const j = { ...saved.j, __stale: saved.saved };
     if (context) context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
       headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" },
@@ -116,7 +149,8 @@ async function load(origin, context) {
   }
 }
 
-async function loadFresh(origin, context, cache, dataKey, kv) {
+// Only this market's three houses are asked for (2026-12-14): a third of the data, less Supabase egress.
+async function loadFresh(context, cache, dataKey, kv, market) {
   const ids = new Set();
   for (const rows of Object.values(RECIPES.professions))
     for (const [, out, , mats] of rows) { ids.add(out); for (let i = 0; i < mats.length; i += 2) ids.add(mats[i]); }
@@ -124,12 +158,14 @@ async function loadFresh(origin, context, cache, dataKey, kv) {
   const r = await fetch(`${SUPABASE}/rest/v1/rpc/public_market`, {
     method: "POST",
     headers: { apikey: KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ ids: [...ids] }),
+    body: JSON.stringify({ ids: [...ids], markets: housesOf(market).map((h) => h[0]) }),
   });
   if (!r.ok) throw new Error("public_market " + r.status);
   const j = await r.json();
-  if (!j || !j.prices || !j.prices.length) throw new Error("public_market empty");
-  if (kv && context) context.waitUntil(kv.put("market", JSON.stringify({ saved: Math.floor(Date.now() / 1000), j })).catch(() => {}));
+  if (!j || !Array.isArray(j.prices)) throw new Error("public_market malformed");
+  // an empty answer for the main market means something's wrong: show the saved copy instead
+  if (!j.prices.length && market === DEFAULT_MARKET) throw new Error("public_market empty");
+  if (kv && context && j.prices.length) context.waitUntil(kv.put("market:" + market.slug, JSON.stringify({ saved: Math.floor(Date.now() / 1000), j })).catch(() => {}));
   if (context) {
     context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
       headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_SECONDS}` },
@@ -265,8 +301,8 @@ function ago(now, t) {
 // theirs), then the freshest scan (the likeliest to still be right). A remembered or linked house wins.
 function defaultHouse(d) {
   const score = (mk) => { const s = d.stats[mk] || {}; return [s.players_week || 0, s.freshest || 0]; };
-  let best = HOUSES[0];
-  for (const h of HOUSES) {
+  let best = d.houses[0];
+  for (const h of d.houses) {
     const [p, f] = score(h[0]), [bp, bf] = score(best[0]);
     if (p > bp || (p === bp && f > bf)) best = h;
   }
@@ -276,7 +312,7 @@ function defaultHouse(d) {
 // One tab per auction house; each shows its own numbers. Without JavaScript all three sections show.
 function houseTabs(d) {
   const def = defaultHouse(d);
-  return `<div class="mk-tabs" role="tablist" aria-label="Auction house" data-default="${def}">${HOUSES.map(([mk, label]) => {
+  return `<div class="mk-tabs" role="tablist" aria-label="Auction house" data-default="${def}">${d.houses.map(([mk, label]) => {
     const s = d.stats[mk] || {}, k = HOUSE_CLASS[label];
     return `<button type="button" role="tab" class="mk-tab ${k}" data-house="${k}" aria-controls="house-${k}"><b>${label}${k === def ? ' <span class="busy">most active</span>' : ""}</b><span>${s.players_week || 0} sharing · scan ${ago(d.now, s.freshest)} · ${s.items ? s.items.toLocaleString("en-US") : 0} items</span></button>`;
   }).join("")}</div>`;
@@ -325,7 +361,7 @@ const METHOD = `<details class="method"><summary>How these numbers work</summary
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
-function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed }) {
+function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed, market, explicit }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -346,7 +382,8 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="#1b120b">
-<link rel="canonical" href="https://spawnframe.dev${canonical}">
+<link rel="canonical" href="https://spawnframe.dev${canonical}">${explicit ? `
+<meta name="robots" content="noindex, follow">` : ""}
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
@@ -377,7 +414,8 @@ ${HEADER}
   <p class="crumbs"><a href="/goldcraft/">GoldCraftForever</a> › <a href="/goldcraft/market/">WoW Forever market</a></p>
   <h1>${h1}</h1>
   ${lead}
-  <p class="updated">Updated ${new Date(now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} · refreshed every few hours</p>
+  <p class="updated">Updated ${new Date(now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} · ${esc(market.label)} realms · refreshed every few hours</p>
+  ${marketPicker(market)}
   ${stale ? `<p class="mk-stale" data-market-state="stale">The shared price service didn't answer just now, so these are the prices saved ${ago(Math.floor(Date.now() / 1000), stale)}. They'll refresh by themselves.</p>` : ""}${failed ? `<span hidden data-market-state="unavailable"></span>` : ""}
 </section>
 ${body}
@@ -393,7 +431,7 @@ ${FOOTER}
 function overviewPage(d) {
   let body = "";
   const best = {};
-  for (const h of HOUSES) {
+  for (const h of d.houses) {
     const all = crafts(d, h);
     const top = all.filter((r) => r.profit > 0).sort(byValue).slice(0, 15);
     for (const r of all) if (r.profit > 0) {
@@ -413,14 +451,16 @@ function overviewPage(d) {
     : `<p class="dim">Not enough shared prices yet.</p>`;
   return page({
     title: "WoW Forever auction house prices and most profitable crafts today · GoldCraftForever",
-    description: "Today's most profitable crafts, best sellers and price moves at all three WoW Forever auction houses (Alliance, Horde, Neutral), from prices shared by GoldCraft Companion players. Updated every few hours.",
+    description: `Today's most profitable crafts, best sellers and price moves at the WoW Forever ${d.market.label} auction houses (Alliance, Horde, Neutral), from prices shared by GoldCraft Companion players. EU and PvP realms too. Updated every few hours.`,
     canonical: "/goldcraft/market/",
     h1: "WoW Forever market today",
-    lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses, from prices shared by GoldCraft Companion players.</p>`,
+    lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses for <b>${esc(d.market.label)}</b> realms, from prices shared by GoldCraft Companion players.</p>`,
     body: `<section class="mk-best"><h2>Best craft in each profession today</h2>${profTable}</section>` + houseTabs(d) + body,
     prof: null,
     stale: d.stale,
     now: d.now,
+    market: d.market,
+    explicit: d.explicit,
   });
 }
 
@@ -428,7 +468,7 @@ function professionPage(prof, d) {
   let body = "", any = 0;
   const gather = !!GATHERED[prof];
   const hasRecipes = (RECIPES.professions[prof] || []).length > 0;
-  for (const h of HOUSES) {
+  for (const h of d.houses) {
     let sec = "";
     if (gather) {
       const raw = gathered(d, h, prof);
@@ -451,22 +491,24 @@ function professionPage(prof, d) {
       ? `WoW Forever ${prof}: make money selling ${RAW[prof]} (today's prices)`
       : `Most profitable ${prof} recipes in WoW Forever (today's prices)`,
     description: gather
-      ? `How to make money with ${prof} in WoW Forever: what ${RAW[prof]} sell for today at the Alliance, Horde and Neutral auction houses, how many sell a day and the gold a day they bring.${hasRecipes ? ` Plus the most profitable ${prof} recipes.` : ""} Updated every few hours.`
-      : `How to make money with ${prof} in WoW Forever: the most profitable ${prof} recipes today at the Alliance, Horde and Neutral auction houses, with material cost, sale price, profit and how many sell a day. Updated every few hours.`,
+      ? `How to make money with ${prof} in WoW Forever: what ${RAW[prof]} sell for today at the ${d.market.label} Alliance, Horde and Neutral auction houses, how many sell a day and the gold a day they bring.${hasRecipes ? ` Plus the most profitable ${prof} recipes.` : ""} Updated every few hours.`
+      : `How to make money with ${prof} in WoW Forever: the most profitable ${prof} recipes today at the ${d.market.label} Alliance, Horde and Neutral auction houses, with material cost, sale price, profit and how many sell a day. EU and PvP realms too. Updated every few hours.`,
     canonical: `/goldcraft/market/${slug(prof)}/`,
     h1: gather ? `Making money with ${esc(prof)} in WoW Forever` : `Most profitable ${esc(prof)} recipes in WoW Forever`,
     lead: (gather
-      ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from prices shared by GoldCraft Companion players.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
-      : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three auction houses from prices shared by GoldCraft Companion players. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
+      ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three <b>${esc(d.market.label)}</b> auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from prices shared by GoldCraft Companion players.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
+      : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from prices shared by GoldCraft Companion players. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
       + `${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
     body: houseTabs(d) + body,
     prof,
     stale: d.stale,
     now: d.now,
+    market: d.market,
+    explicit: d.explicit,
   });
 }
 
-function unavailablePage(prof) {
+function unavailablePage(prof, market) {
   return page({
     title: "WoW Forever market · GoldCraftForever",
     description: "WoW Forever auction house prices and profitable crafts.",
@@ -476,5 +518,12 @@ function unavailablePage(prof) {
     body: "",
     now: Math.floor(Date.now() / 1000),
     failed: true,
+    market,
   });
+}
+
+// The realm picker (2026-12-14): plain links, so it works without JavaScript; the choice is remembered.
+function marketPicker(current) {
+  return `<nav class="mk-market" aria-label="Region and ruleset"><span class="lbl">Your realms</span>${MARKETS.map((m) =>
+    `<a href="?market=${m.slug}" rel="nofollow"${m === current ? ' class="on" aria-current="true"' : ""}>${esc(m.label)}</a>`).join("")}</nav>`;
 }
