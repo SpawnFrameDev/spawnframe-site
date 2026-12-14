@@ -12,7 +12,7 @@ export async function onRequest(context) {
   const file = String(params.file || "");
   // a whole download of one of our zips (not a HEAD check, a resumed piece, or a missing file)
   if (request.method === "GET" && response.status === 200 && ZIP.test(file)) {
-    const source = (request.headers.get("User-Agent") || "").startsWith("GoldCraftCompanion/") ? "update" : "site";
+    const source = sourceOf(request);
     context.waitUntil(
       fetch(`${SUPABASE}/rest/v1/rpc/count_download`, {
         method: "POST",
@@ -22,4 +22,17 @@ export async function onRequest(context) {
     );
   }
   return response;
+}
+
+// "site" only for a person's browser download (2026-12-14): a browser user agent, no bot words, and the
+// browser's own navigation header (every current browser sends Sec-Fetch-Mode: navigate when a download
+// link is clicked; scanners, link previews and scripts don't). Everything else is "other", still counted,
+// so the install rate (new installs / site downloads) compares like with like. Repeats by the same
+// person still count: we keep nothing that could tell them apart.
+const NOT_A_PERSON = /bot|crawl|spider|slurp|preview|scan|fetch|python|curl|wget|java|go-http|headless|lighthouse/i;
+function sourceOf(request) {
+  const ua = request.headers.get("User-Agent") || "";
+  if (ua.startsWith("GoldCraftCompanion/")) return "update";
+  const browser = ua.startsWith("Mozilla/") && !NOT_A_PERSON.test(ua);
+  return browser && request.headers.get("Sec-Fetch-Mode") === "navigate" ? "site" : "other";
 }
