@@ -4,6 +4,7 @@
 //   /api/prices/status.json                    per region and house: market, when it was last seen, items
 //   /api/prices/{us|eu}/{Normal|PvP|RP|RPPvP}.json     that ruleset's three houses, latest numbers
 //   /api/prices/{us|eu}/day/{day}.json[?ruleset=Normal]  one finished day (days since 1970)
+//   /api/prices/reference.json                 a few hundred prices per house, for the upload ruleset check
 //
 // Item numbers: latest [lowest, depth price, quantity, listings, sold since the previous snapshot, hours
 // between them]; day [median lowest, median quantity, sold that day, hours covered].
@@ -23,7 +24,27 @@ export async function onRequest({ request, params, env, waitUntil }) {
   if (!env.PRICES_KV) return json({ error: "not configured" }, 503, 0);
 
   let body = null, maxAge = 600;
-  if (parts.length === 1 && parts[0] === "status.json") {
+  if (parts.length === 1 && parts[0] === "reference.json") {
+    // A small sample per house for the database's ruleset check (2026-12-14): an upload labelled with
+    // one ruleset whose prices clearly match another ruleset's house was set to the wrong ruleset in
+    // GoldCraftForever, and is refused there (goldcraft-companion migration 20261214160000). Per house:
+    // the REF_ITEMS items with the most listed (5+ listed), lowest price now. Fetched every 30 minutes.
+    const REF_ITEMS = 400;
+    body = { v: 1, t: 0, houses: {} };
+    for (const region of ["us", "eu"]) {
+      const l = await env.PRICES_KV.get(`latest:${region}`, "json");
+      if (!l) continue;
+      body.t = Math.max(body.t, l.t || 0);
+      for (const [hid, h] of Object.entries(l.houses || {})) {
+        const m = (l.map || {})[hid];
+        if (!m || !m.market || Date.now() / 1000 - (h.t || 0) > 6 * 3600) continue;  // only recent snapshots
+        const rows = Object.entries(h.items || {}).filter(([, v]) => v[0] > 0 && v[2] >= 5)
+          .sort((a, b) => b[1][2] - a[1][2]).slice(0, REF_ITEMS);
+        body.houses[`${region.toUpperCase()}:${m.market}`] = Object.fromEntries(rows.map(([i, v]) => [i, v[0]]));
+      }
+    }
+    maxAge = 1800;
+  } else if (parts.length === 1 && parts[0] === "status.json") {
     body = { v: 1, regions: {} };
     for (const region of ["us", "eu"]) {
       const l = await env.PRICES_KV.get(`latest:${region}`, "json");
