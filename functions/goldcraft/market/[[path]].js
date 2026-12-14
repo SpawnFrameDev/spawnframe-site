@@ -13,7 +13,7 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "10"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "11"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "e7d3d8ac"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
@@ -23,6 +23,7 @@ const MARKET_JS_V = "78e0ff4a"; // goldcraft/market.js
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
 const THIN = 5;
+const LONG_CD = 20 * 3600; // a cooldown of about a day or more: not something most players can repeat (2026-12-14)
 
 const slug = (p) => p.toLowerCase().replace(/[^a-z]+/g, "-");
 const GATHERED = RECIPES.gathered || {};
@@ -359,7 +360,7 @@ function moverList(m) {
 <div class="cols movers"><div class="mv-sell"><h4><span class="arr">▲</span> Above usual <small>good time to sell</small></h4><ul>${m.up.map(li).join("") || "<li class=dim>none</li>"}</ul></div><div class="mv-buy"><h4><span class="arr">▼</span> Below usual <small>good time to buy</small></h4><ul>${m.down.map(li).join("") || "<li class=dim>none</li>"}</ul></div></div>`;
 }
 
-const METHOD = `<details class="method"><summary>How these numbers work</summary><p>Prices are shared by players who use the free <a href="/goldcraft/">GoldCraft Companion</a>: auction house data only, nothing about anyone. A price is from the last 3 days; "usually" is the median of the last 14 days, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured by comparing scans, with at least 2 hours of data. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day, but never more than a recipe's cooldown lets one character make (Mooncloth once every 4 days, transmutes once a day); crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
+const METHOD = `<details class="method"><summary>How these numbers work</summary><p>Prices are shared by players who use the free <a href="/goldcraft/">GoldCraft Companion</a>: auction house data only, nothing about anyone. A price is from the last 3 days; "usually" is the median of the last 14 days, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured by comparing scans, with at least 2 hours of data. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day, but never more than a recipe's cooldown lets one character make (Mooncloth once every 4 days, most transmutes once a day or two); the best craft in each profession on the overview leaves out crafts with a cooldown of a day or more; crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
@@ -436,20 +437,23 @@ function overviewPage(d) {
   for (const h of d.houses) {
     const all = crafts(d, h);
     const top = all.filter((r) => r.profit > 0).sort(byValue).slice(0, 15);
+    // the headline pick per profession leaves out long-cooldown crafts (Mooncloth, transmutes): one
+    // character makes them once every 1-4 days and many players haven't learned them (2026-12-14)
     for (const r of all) if (r.profit > 0) {
       const b = (best[r.prof] ||= { prof: r.prof, count: 0, top: null });
       b.count++;
+      if (r.cd >= LONG_CD) continue;
       if (!b.top || r.profit > b.top.profit) b.top = { ...r, house: h[1] };
     }
     body += houseSection(h[1], `<h3>Prices far from usual</h3>${moverList(movers(d, h))}
 <h3>Most profitable crafts</h3>${craftTable(top, true)}
 <h3>What sells most</h3>${sellerTable(sellers(d, h).slice(0, 12))}`);
   }
-  const profRows = Object.values(best).sort((a, b) => b.top.profit - a.top.profit);
+  const profRows = Object.values(best).filter((b) => b.top).sort((a, b) => b.top.profit - a.top.profit);
   const profTable = profRows.length
     ? `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Profession</th><th>Best craft right now</th><th>Profit each</th><th>Profitable crafts</th></tr></thead><tbody>${profRows
         .map((b) => `<tr><td><a href="/goldcraft/market/${slug(b.prof)}/">${esc(b.prof)}</a></td><td>${esc(b.top.name)} <span class="dim">(${b.top.house})</span></td><td>${money(b.top.profit)}</td><td>${b.count}</td></tr>`)
-        .join("")}</tbody></table></div>`
+        .join("")}</tbody></table></div><p class="dim">Crafts on a cooldown of a day or more (Mooncloth, transmutes) aren't picked here: one character can make them only every 1–4 days. They're still listed on each profession page.</p>`
     : `<p class="dim">Not enough shared prices yet.</p>`;
   return page({
     title: "WoW Forever auction house prices and most profitable crafts today · GoldCraftForever",
