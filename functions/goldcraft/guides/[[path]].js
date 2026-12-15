@@ -1,5 +1,6 @@
 // spawnframe.dev/goldcraft/guides/: gold-making guides for WoW Forever (2026-12-14).
-// Written guidance that stays true, plus live sections worked out from the same shared prices and with the
+// Written guidance that stays true, plus live sections worked out from the same prices (Blizzard's hourly
+// snapshot of every house, players' newer scans on top) and with the
 // same rules as the market pages (functions/goldcraft/market). Rendered on the server, so every number is in
 // the page itself for players, search engines and AI assistants. No extra database reads: the market data
 // comes from the cached copy the price job keeps in KV.
@@ -10,7 +11,7 @@ import {
   HOUSE_CLASS, SHARE, THIN, CSS_V, MOTION_V, MOTION_JS_V, EVENTS_V, CONSENT_V, CHROME_V,
 } from "../market/[[path]].js";
 
-const TEMPLATE = "2";
+const TEMPLATE = "3";
 const CACHE_SECONDS = 3 * 3600;
 const GUIDES_CSS_V = "ceb29418"; // tools/stamp.py keeps this in step with goldcraft/guides.css
 const CF = "https://www.curseforge.com/wow/addons/goldcraftforever";
@@ -122,13 +123,13 @@ function craftRank(d, h) {
 // ---------------------------------------------------------------- pieces
 
 const pct = (x) => `${Math.round(x * 100)}%`;
-const updated = (d) => d ? `Numbers updated ${new Date(d.now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} for <b>${esc(d.market.label)}</b> realms, from prices shared by GoldCraft Companion players.${d.stale ? ` The price service didn't answer just now, so these are the prices saved ${ago(Math.floor(Date.now() / 1000), d.stale)}.` : ""}` : "";
+const updated = (d) => d ? `Numbers updated ${new Date(d.now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} for <b>${esc(d.market.label)}</b> realms, ${d.playersOnly ? "from prices shared by GoldCraft Companion players only (Blizzard's hourly prices couldn't be read just now)" : "from Blizzard's hourly snapshot of every auction house, with players' newer scans from the GoldCraft Companion on top"}.${d.stale ? ` The price service didn't answer just now, so these are the prices saved ${ago(Math.floor(Date.now() / 1000), d.stale)}.` : ""}` : "";
 const noData = `<p class="dim">The live numbers can't be loaded right now. They'll be back by themselves shortly.</p>`;
 const live = (d, inner) => `<aside class="gd-live" aria-label="Right now"><p class="gd-live-h">Right now</p>${d ? inner : noData}${d ? `<p class="gd-up">${updated(d)}</p>` : ""}</aside>`;
 const profLink = (p) => `<a href="/goldcraft/market/${slug(p)}/">${esc(p)}</a>`;
 
 function craftTable(rows, opts = {}) {
-  if (!rows.length) return `<p class="dim">${opts.empty || "Not enough shared prices for this yet."}</p>`;
+  if (!rows.length) return `<p class="dim">${opts.empty || "Not enough prices for this yet."}</p>`;
   return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Craft</th><th>Profession</th><th>Materials</th><th>Sells for, after cut</th><th>Profit</th><th>Sold a day</th><th>Gold a day</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}${r.cd >= 20 * 3600 ? ` <span class="cd">(cooldown)</span>` : ""}</td><td>${profLink(r.prof)}</td><td>${money(r.cost)}</td><td>${money(r.sale)}</td><td class="pos">${money(r.profit)}</td><td>${r.unitsDay ? num(r.unitsDay) : "—"}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
     .join("")}</tbody></table></div>`;
@@ -235,7 +236,7 @@ function indexPage(market, explicit) {
 <section class="hero mk-hero gd-hero">
   <p class="crumbs"><a href="/goldcraft/">GoldCraftForever</a> › Guides</p>
   <h1>WoW Forever gold guides</h1>
-  <p class="lede">Practical guides to making gold in World of Warcraft: Forever. The advice is written to stay true; the numbers in them are live, from auction house prices shared by GoldCraft Companion players and refreshed every few hours.</p>
+  <p class="lede">Practical guides to making gold in World of Warcraft: Forever. The advice is written to stay true; the numbers in them are live: Blizzard's hourly snapshot of every WoW Forever auction house, with newer scans shared by GoldCraft Companion players on top, and 14 days of price history.</p>
 </section>
 <ul class="gd-cards">${GUIDES.map((g) => `<li><a href="/goldcraft/guides/${g.slug}/"><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p><span class="go">Read the guide ›</span></a></li>`).join("")}</ul>
 <p class="gd-note">Looking for one profession? The <a href="/goldcraft/market/">WoW Forever market pages</a> price every recipe at all three auction houses, profession by profession.</p>
@@ -322,7 +323,7 @@ ${moverBox}
 </section>
 
 <section id="tool"><h2>Doing it in game</h2>
-<p>GoldCraftForever, a free addon made for WoW Forever, does the sums above for your own character: what your bags are worth at each house, which of your recipes make money after the cut, the most each material is still worth paying, how many of an item actually sell a day, and a daily plan of what to buy, craft and post that fits your gold. The free <a href="/goldcraft/companion/">GoldCraft Companion</a> shares auction prices between players, which is where the numbers on this page come from.</p>
+<p>GoldCraftForever, a free addon made for WoW Forever, does the sums above for your own character: what your bags are worth at each house, which of your recipes make money after the cut, the most each material is still worth paying, how many of an item actually sell a day, and a daily plan of what to buy, craft and post that fits your gold. The numbers on this page come from Blizzard's hourly snapshot of every auction house, plus newer scans that players share through the free <a href="/goldcraft/companion/">GoldCraft Companion</a>.</p>
 </section>`;
   return article({
     d, market, explicit, path, toc, body,
@@ -357,7 +358,7 @@ function craftsGuide(d, market, explicit) {
   const body = `
 <section id="answer"><h2>The short answer</h2>
 ${d ? `<p class="gd-answer">${answer}</p><p class="gd-up">${updated(d)}</p>` : noData}
-<p>Profit is what a craft sells for after the auction house cut, minus buying every material at today's price (or from a vendor, whichever is cheaper). <b>Sold a day</b> is measured by comparing auction house scans. <b>Gold a day</b> assumes you sell a fifth of what the house sells, and never more than a recipe's cooldown allows one character to make.</p>
+<p>Profit is what a craft sells for after the auction house cut, minus buying every material at today's price (or from a vendor, whichever is cheaper). Prices are Blizzard's hourly snapshot, or a player's scan where it's newer. <b>Sold a day</b> is measured from players' scans only: in Blizzard's snapshots a listing that disappears could have sold, been cancelled or expired. <b>Gold a day</b> assumes you sell a fifth of what the house sells, and never more than a recipe's cooldown allows one character to make.</p>
 </section>
 ${sections}
 <section id="read"><h2>How to read these numbers</h2>
@@ -486,7 +487,7 @@ ${moverBox}
 </section>
 
 <section id="scanning"><h2>Scanning prices</h2>
-<p>The game lets you scan the whole auction house about once every 15 minutes, shared across all three houses for your account; searching for single items works any time. Addons build their prices from these scans, so prices for a house you haven't visited lately get old. Sharing scans between players keeps every house fresh, which is what the free <a href="/goldcraft/companion/">GoldCraft Companion</a> does, and where the live numbers on these pages come from.</p>
+<p>The game lets you scan the whole auction house about once every 15 minutes, shared across all three houses for your account; searching for single items works any time. Addons build their prices from these scans, so prices for a house you haven't visited lately get old. Blizzard also publishes a snapshot of every WoW Forever auction house once an hour, and the free <a href="/goldcraft/companion/">GoldCraft Companion</a> brings it into the game with prices other players share. The live numbers on these pages come from the same two sources: Blizzard's hourly snapshot, and a player's scan where it's newer.</p>
 </section>`;
   return article({
     d, market, explicit, path, toc, body,

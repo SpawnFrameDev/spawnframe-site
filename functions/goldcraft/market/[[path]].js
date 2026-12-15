@@ -1,4 +1,7 @@
 // Public market pages: spawnframe.dev/goldcraft/market/ and /goldcraft/market/<profession>/.
+// Since 2026-12-15 every house's prices come from Blizzard's hourly auction house snapshot, with a player's
+// shared scan used where it's newer (merged by the price job, goldcraft-prices tools/market.py). The direct
+// Supabase path below is only a last resort and holds players' prices alone; such a page says so.
 // Built on request from the GoldCraft Companion's shared auction house numbers (public_market() in
 // Supabase: prices, usual prices and sales a day, nothing about any player), cached for 3 hours.
 // The maths follows GoldCraftForever's own rules: a price counts at most 1.6x its usual price, items
@@ -13,7 +16,7 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "11"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "14"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "e7d3d8ac"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
@@ -115,7 +118,7 @@ function notFound() {
 // A copy without a prices list isn't used (the job also refuses to save one that shrank badly).
 // GitHub runs the "every half hour" job every 1-1.5 hours in practice (Dec 2026), so 3 hours, not 2,
 // before a page asks Supabase itself.
-const JOB_FRESH = 3 * 3600;
+const JOB_FRESH = 12 * 3600; // the job's copy is the only one with Blizzard's prices: use it for 12 h (a page shows its time) before falling back to players' prices alone (2026-12-15)
 const usable = (x) => !!(x && x.j && Array.isArray(x.j.prices));
 async function kvCopy(store, market) {
   if (!store) return null;
@@ -125,12 +128,12 @@ async function kvCopy(store, market) {
   return usable(x) ? x : null;
 }
 async function load(origin, context, market) {
-  const dataKey = new Request(origin + "/__market_data?v=3&m=" + market.slug);
+  const dataKey = new Request(origin + "/__market_data?v=4&m=" + market.slug);
   const cache = caches.default;
   const env = (context && context.env) || {};
   const kv = env.MARKET_KV;
   const hit = await cache.match(dataKey);
-  if (hit) { const j = await hit.json(); const d = parse(j); if (j.__stale) d.stale = j.__stale; return d; }
+  if (hit) { const j = await hit.json(); const d = parse(j); if (j.__stale) d.stale = j.__stale; if (j.__players_only) d.playersOnly = true; return d; }
   const job = await kvCopy(env.PRICES_KV, market);
   if (job && Math.floor(Date.now() / 1000) - job.saved < JOB_FRESH) {
     if (context) context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(job.j), {
@@ -148,7 +151,7 @@ async function load(origin, context, market) {
     if (context) context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
       headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" },
     })));
-    const d = parse(j); d.stale = saved.saved; return d;
+    const d = parse(j); d.stale = saved.saved; if (saved.j.__players_only) d.playersOnly = true; return d;
   }
 }
 
@@ -168,19 +171,20 @@ async function loadFresh(context, cache, dataKey, kv, market) {
   if (!j || !Array.isArray(j.prices)) throw new Error("public_market malformed");
   // an empty answer for the main market means something's wrong: show the saved copy instead
   if (!j.prices.length && market === DEFAULT_MARKET) throw new Error("public_market empty");
+  j.__players_only = 1;
   if (kv && context && j.prices.length) context.waitUntil(kv.put("market:" + market.slug, JSON.stringify({ saved: Math.floor(Date.now() / 1000), j })).catch(() => {}));
   if (context) {
     context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
       headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_SECONDS}` },
     })));
   }
-  return parse(j);
+  const d = parse(j); d.playersOnly = true; return d;
 }
 
 function parse(j) {
   const prices = {};
-  for (const [mk, id, t, now, depth, qty, usual, days, perDay] of j.prices || []) {
-    (prices[mk] ||= {})[id] = { t, now, depth, qty: qty || 0, usual, days: days || 0, perDay: perDay || 0 };
+  for (const [mk, id, t, now, depth, qty, usual, days, perDay, src] of j.prices || []) {
+    (prices[mk] ||= {})[id] = { t, now, depth, qty: qty || 0, usual, days: days || 0, perDay: perDay || 0, src: src || "p" };
   }
   const stats = {};
   for (const s of j.stats || []) stats[s.market_key] = s;
@@ -317,13 +321,16 @@ function houseTabs(d) {
   const def = defaultHouse(d);
   return `<div class="mk-tabs" role="tablist" aria-label="Auction house" data-default="${def}">${d.houses.map(([mk, label]) => {
     const s = d.stats[mk] || {}, k = HOUSE_CLASS[label];
-    return `<button type="button" role="tab" class="mk-tab ${k}" data-house="${k}" aria-controls="house-${k}"><b>${label}${k === def ? ' <span class="busy">most active</span>' : ""}</b><span>${s.players_week || 0} sharing · scan ${ago(d.now, s.freshest)} · ${s.items ? s.items.toLocaleString("en-US") : 0} items</span></button>`;
+    const n = s.items_all != null ? s.items_all : s.items || 0;
+    const busy = k === def && Object.values(d.stats).some((x) => x.players_week > 0);
+    const src = s.blizzard ? `Blizzard ${ago(d.now, s.blizzard)}` : `scan ${ago(d.now, s.freshest)}`;
+    return `<button type="button" role="tab" class="mk-tab ${k}" data-house="${k}" aria-controls="house-${k}" title="Prices from Blizzard's hourly snapshot (age shown) and players sharing scans this week"><b>${label}${busy ? ' <span class="busy">most active</span>' : ""}</b><span>${src} · ${s.players_week || 0} ${s.players_week === 1 ? "player" : "players"} · ${n.toLocaleString("en-US")} items</span></button>`;
   }).join("")}</div>`;
 }
 const houseSection = (label, inner) => `<section class="mk-house ${HOUSE_CLASS[label]}" id="house-${HOUSE_CLASS[label]}" data-house="${HOUSE_CLASS[label]}" role="tabpanel"><h2>${label} auction house</h2>${inner}</section>`;
 
 function craftTable(rows, showProf) {
-  if (!rows.length) return `<p class="dim">Not enough shared prices for this yet. They fill in as more players share.</p>`;
+  if (!rows.length) return `<p class="dim">Not enough prices for this yet.</p>`;
   return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Craft</th>${showProf ? "<th>Profession</th>" : ""}<th>Materials</th><th>Sells for</th><th>Profit</th><th>Sold a day</th><th>Gold a day</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}${cooldown(r.cd)}</td>${showProf ? `<td><a href="/goldcraft/market/${slug(r.prof)}/">${esc(r.prof)}</a></td>` : ""}<td>${money(r.cost)}</td><td>${money(r.sale)}</td><td class="${r.profit >= 0 ? "pos" : "neg"}">${money(r.profit)}</td><td>${r.unitsDay ? num(r.unitsDay) : "—"}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
     .join("")}</tbody></table></div>`;
@@ -338,7 +345,7 @@ function cooldown(sec) {
 }
 
 function gatherTable(rows) {
-  if (!rows.length) return `<p class="dim">Not enough shared prices for this yet. They fill in as more players share.</p>`;
+  if (!rows.length) return `<p class="dim">Not enough prices for this yet.</p>`;
   return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Item</th><th>Sells for</th><th>Sold a day</th><th>Listed</th><th>Gold a day</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.each)}</td><td>${r.perDay ? num(r.perDay) : "—"}</td><td>${r.listed.toLocaleString("en-US")}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
     .join("")}</tbody></table></div>`;
@@ -360,11 +367,11 @@ function moverList(m) {
 <div class="cols movers"><div class="mv-sell"><h4><span class="arr">▲</span> Above usual <small>good time to sell</small></h4><ul>${m.up.map(li).join("") || "<li class=dim>none</li>"}</ul></div><div class="mv-buy"><h4><span class="arr">▼</span> Below usual <small>good time to buy</small></h4><ul>${m.down.map(li).join("") || "<li class=dim>none</li>"}</ul></div></div>`;
 }
 
-const METHOD = `<details class="method"><summary>How these numbers work</summary><p>Prices are shared by players who use the free <a href="/goldcraft/">GoldCraft Companion</a>: auction house data only, nothing about anyone. A price is from the last 3 days; "usually" is the median of the last 14 days, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured by comparing scans, with at least 2 hours of data. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day, but never more than a recipe's cooldown lets one character make (Mooncloth once every 4 days, most transmutes once a day or two); the best craft in each profession on the overview leaves out crafts with a cooldown of a day or more; crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
+const METHOD = `<details class="method"><summary>How these numbers work</summary><p><b>Where prices come from:</b> Blizzard publishes a snapshot of every WoW Forever auction house once an hour, and every house here is priced from it. Where a player using the free <a href="/goldcraft/companion/">GoldCraft Companion</a> shared a newer scan of a house (auction house data only, nothing about anyone), that newer price is used. "Usually" is the median of the last 14 days of daily prices, built from Blizzard's hourly snapshots since 8 December 2026, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured from players' scans only, with at least 2 hours of data: in Blizzard's snapshots a listing that disappears could have sold, been cancelled or expired, so they aren't used to count sales. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day, but never more than a recipe's cooldown lets one character make (Mooncloth once every 4 days, most transmutes once a day or two); the best craft in each profession on the overview leaves out crafts with a cooldown of a day or more; crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
-function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed, market, explicit }) {
+function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed, market, explicit, playersOnly }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -417,8 +424,9 @@ ${HEADER}
   <p class="crumbs"><a href="/goldcraft/">GoldCraftForever</a> › <a href="/goldcraft/market/">WoW Forever market</a></p>
   <h1>${h1}</h1>
   ${lead}
-  <p class="updated">Updated ${new Date(now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} · ${esc(market.label)} realms · refreshed every few hours</p>
+  <p class="updated">Updated ${new Date(now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} · ${esc(market.label)} realms · ${playersOnly ? "players' shared prices only" : "Blizzard's hourly snapshot + players' newer scans"}</p>
   ${marketPicker(market)}
+  ${playersOnly ? `<p class="mk-stale" data-market-state="players-only">Blizzard's hourly prices couldn't be read just now, so this page shows only prices shared by players. It'll switch back by itself.</p>` : ""}
   ${stale ? `<p class="mk-stale" data-market-state="stale">The shared price service didn't answer just now, so these are the prices saved ${ago(Math.floor(Date.now() / 1000), stale)}. They'll refresh by themselves.</p>` : ""}${failed ? `<span hidden data-market-state="unavailable"></span>` : ""}
 </section>
 ${body}
@@ -454,16 +462,17 @@ function overviewPage(d) {
     ? `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Profession</th><th>Best craft right now</th><th>Profit each</th><th>Profitable crafts</th></tr></thead><tbody>${profRows
         .map((b) => `<tr><td><a href="/goldcraft/market/${slug(b.prof)}/">${esc(b.prof)}</a></td><td>${esc(b.top.name)} <span class="dim">(${b.top.house})</span></td><td>${money(b.top.profit)}</td><td>${b.count}</td></tr>`)
         .join("")}</tbody></table></div><p class="dim">Crafts on a cooldown of a day or more (Mooncloth, transmutes) aren't picked here: one character can make them only every 1–4 days. They're still listed on each profession page.</p>`
-    : `<p class="dim">Not enough shared prices yet.</p>`;
+    : `<p class="dim">Not enough prices yet.</p>`;
   return page({
     title: "WoW Forever auction house prices and most profitable crafts today · GoldCraftForever",
-    description: `Today's most profitable crafts, best sellers and price moves at the WoW Forever ${d.market.label} auction houses (Alliance, Horde, Neutral), from prices shared by GoldCraft Companion players. EU and PvP realms too. Updated every few hours.`,
+    description: `Today's most profitable crafts, best sellers and price moves at the WoW Forever ${d.market.label} auction houses (Alliance, Horde, Neutral), from Blizzard's hourly auction house snapshots and players' newer scans. EU and PvP realms too. Updated every few hours.`,
     canonical: "/goldcraft/market/",
     h1: "WoW Forever market today",
-    lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses for <b>${esc(d.market.label)}</b> realms, from prices shared by GoldCraft Companion players.</p>`,
+    lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses for <b>${esc(d.market.label)}</b> realms, from Blizzard's hourly snapshot of every house and players' newer scans.</p>`,
     body: `<section class="mk-best"><h2>Best craft in each profession today</h2>${profTable}</section>` + houseTabs(d) + body,
     prof: null,
     stale: d.stale,
+    playersOnly: d.playersOnly,
     now: d.now,
     market: d.market,
     explicit: d.explicit,
@@ -502,12 +511,13 @@ function professionPage(prof, d) {
     canonical: `/goldcraft/market/${slug(prof)}/`,
     h1: gather ? `Making money with ${esc(prof)} in WoW Forever` : `Most profitable ${esc(prof)} recipes in WoW Forever`,
     lead: (gather
-      ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three <b>${esc(d.market.label)}</b> auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from prices shared by GoldCraft Companion players.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
-      : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from prices shared by GoldCraft Companion players. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
+      ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three <b>${esc(d.market.label)}</b> auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from Blizzard's hourly snapshot and players' newer scans.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
+      : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from Blizzard's hourly snapshot and players' newer scans. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
       + `${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
     body: houseTabs(d) + body,
     prof,
     stale: d.stale,
+    playersOnly: d.playersOnly,
     now: d.now,
     market: d.market,
     explicit: d.explicit,
@@ -520,7 +530,7 @@ function unavailablePage(prof, market) {
     description: "WoW Forever auction house prices and profitable crafts.",
     canonical: prof ? `/goldcraft/market/${slug(prof)}/` : "/goldcraft/market/",
     h1: "WoW Forever market",
-    lead: `<p class="lede">Shared prices can't be loaded right now. Try again in a few minutes.</p>`,
+    lead: `<p class="lede">Prices can't be loaded right now. Try again in a few minutes.</p>`,
     body: "",
     now: Math.floor(Date.now() / 1000),
     failed: true,
