@@ -533,3 +533,7 @@ function marketPicker(current) {
   return `<nav class="mk-market" aria-label="Region and ruleset"><span class="lbl">Your realms</span>${MARKETS.map((m) =>
     `<a href="?market=${m.slug}" rel="nofollow"${m === current ? ' class="on" aria-current="true"' : ""}>${esc(m.label)}</a>`).join("")}</nav>`;
 }
+
+// Shared with the guides (functions/goldcraft/guides), so their numbers are worked out exactly like these pages' (2026-12-14).
+export { load, crafts, gathered, sellers, movers, byValue, defaultHouse, chooseMarket, marketPicker, PROFS, GATHERED, RAW, slug, esc, money, num, ago,
+  HOUSE_CLASS, SHARE, THIN, METHOD, CSS_V, MOTION_V, MOTION_JS_V, EVENTS_V, CONSENT_V, MARKET_JS_V, CHROME_V };

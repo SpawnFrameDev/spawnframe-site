@@ -45,16 +45,16 @@ for page in root.rglob("*.html"):
 # the page. The market pages (a function) get the same pieces through functions/_lib/chrome.js.
 DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>'
 NAV = [("goldcraft", "/goldcraft/", "GoldCraftForever"), ("companion", "/goldcraft/companion/", "Companion"),
-       ("foreverchat", "/foreverchat/", "ForeverChat"), ("market", "/goldcraft/market/", "Market"), ("help", "/help/", "Help")]
+       ("foreverchat", "/foreverchat/", "ForeverChat"), ("market", "/goldcraft/market/", "Market"), ("guides", "/goldcraft/guides/", "Guides"), ("help", "/help/", "Help")]
 def section_of(rel):
     rel = rel.replace("\\", "/")
-    for pre, sec in [("goldcraft/companion/", "companion"), ("goldcraft/market/", "market"), ("goldcraft/", "goldcraft"),
+    for pre, sec in [("goldcraft/companion/", "companion"), ("goldcraft/market/", "market"), ("goldcraft/guides/", "guides"), ("goldcraft/", "goldcraft"),
                      ("foreverchat/", "foreverchat"), ("help/", "help")]:
         if rel.startswith(pre): return sec
     return None
 def download_for(sec):
     gcf = prod["goldcraftforever"]["download"]
-    if sec in ("goldcraft", "market"):
+    if sec in ("goldcraft", "market", "guides"):
         return f'<a class="btn gold hdr" href="{gcf}">{DL_ICON}Download</a>'
     if sec == "companion":
         return f'<a class="btn gold hdr" href="{comp_zip}" download>{DL_ICON}Download</a>'
@@ -84,7 +84,7 @@ for page in root.rglob("*.html"):
         print("chrome", rel)
 lib = root / "functions/_lib/chrome.js"
 js = ("// Made by tools/stamp.py from tools/partials/: the shared header and footer for the market pages. Don't edit by hand.\n"
-      f"export const HEADER = {json.dumps(pat.sub(stamp, header_for('market')))};\nexport const FOOTER = {json.dumps(FOOTER)};\n")
+      f"export const HEADER = {json.dumps(pat.sub(stamp, header_for('market')))};\nexport const GUIDES_HEADER = {json.dumps(pat.sub(stamp, header_for('guides')))};\nexport const FOOTER = {json.dumps(FOOTER)};\n")
 if not lib.exists() or lib.read_text(encoding="utf-8") != js:
     lib.write_text(js, encoding="utf-8"); print("chrome functions/_lib/chrome.js")
 
@@ -103,6 +103,17 @@ if fn.is_file():
     if new != text:
         fn.write_text(new, encoding="utf-8")
         print("stamped", fn.relative_to(root))
+
+# the guides are built by a function too
+gfn = root / "functions/goldcraft/guides/[[path]].js"
+if gfn.is_file():
+    text = gfn.read_text(encoding="utf-8")
+    h = lambda f: hashlib.md5((root / f).read_bytes()).hexdigest()[:8]
+    new = re.sub(r'const GUIDES_CSS_V = "[0-9a-z]+"', f'const GUIDES_CSS_V = "{h("goldcraft/guides.css")}"', text)
+    new = re.sub(r'/goldcraft/goldcraft\.css\?v=[0-9a-f]+', f'/goldcraft/goldcraft.css?v={h("goldcraft/goldcraft.css")}', new)
+    if new != text:
+        gfn.write_text(new, encoding="utf-8")
+        print("stamped", gfn.relative_to(root))
 
 # stamp again: the header and footer may have brought in unstamped links
 for page in root.rglob("*.html"):
