@@ -16,7 +16,7 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 3 * 3600;
-const TEMPLATE = "14"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "15"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "e7d3d8ac"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
@@ -54,7 +54,8 @@ export async function onRequest(context) {
     let data = null;
     try { data = await load(url.origin, context, market); } catch (e) { data = null; }
     if (data) { data.market = market; data.houses = housesOf(market); data.explicit = pick.explicit; }
-    const stale = !!(data && data.stale);
+    // a page without Blizzard's prices (a fallback, or a copy older than the merge) is kept only 10 minutes too
+    const stale = !!(data && (data.stale || data.playersOnly));
     const html = data ? (prof ? professionPage(prof, data) : overviewPage(data)) : unavailablePage(prof, market);
     // No data at all: 503 with Retry-After, so search engines come back later instead of indexing an
     // empty page (2026-12-14; it was a 200 before, which likely deepened the Dec 6-9 search dip).
@@ -128,7 +129,7 @@ async function kvCopy(store, market) {
   return usable(x) ? x : null;
 }
 async function load(origin, context, market) {
-  const dataKey = new Request(origin + "/__market_data?v=4&m=" + market.slug);
+  const dataKey = new Request(origin + "/__market_data?v=5&m=" + market.slug);
   const cache = caches.default;
   const env = (context && context.env) || {};
   const kv = env.MARKET_KV;
@@ -188,7 +189,9 @@ function parse(j) {
   }
   const stats = {};
   for (const s of j.stats || []) stats[s.market_key] = s;
-  return { now: j.now, items: j.items || {}, prices, stats };
+  // the source is read from the data itself, so a page can never claim Blizzard's prices it doesn't have
+  const blizzard = (j.stats || []).some((s) => s.blizzard);
+  return { now: j.now, items: j.items || {}, prices, stats, playersOnly: !blizzard };
 }
 
 const nameOf = (d, id) => (d.items[id] && d.items[id][0]) || `Item ${id}`;
@@ -424,9 +427,9 @@ ${HEADER}
   <p class="crumbs"><a href="/goldcraft/">GoldCraftForever</a> › <a href="/goldcraft/market/">WoW Forever market</a></p>
   <h1>${h1}</h1>
   ${lead}
-  <p class="updated">Updated ${new Date(now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} · ${esc(market.label)} realms · ${playersOnly ? "players' shared prices only" : "Blizzard's hourly snapshot + players' newer scans"}</p>
+  <p class="updated">Updated ${new Date(now * 1000).toUTCString().replace(/:\d\d GMT/, " UTC")} · ${esc(market.label)} realms · ${playersOnly ? "prices shared by players" : "Blizzard's hourly snapshot + players' newer scans"}</p>
   ${marketPicker(market)}
-  ${playersOnly ? `<p class="mk-stale" data-market-state="players-only">Blizzard's hourly prices couldn't be read just now, so this page shows only prices shared by players. It'll switch back by itself.</p>` : ""}
+  ${playersOnly && !stale ? `<p class="mk-stale" data-market-state="players-only">Blizzard's hourly prices couldn't be read just now, so this page shows only prices shared by players. It'll switch back by itself.</p>` : ""}
   ${stale ? `<p class="mk-stale" data-market-state="stale">The shared price service didn't answer just now, so these are the prices saved ${ago(Math.floor(Date.now() / 1000), stale)}. They'll refresh by themselves.</p>` : ""}${failed ? `<span hidden data-market-state="unavailable"></span>` : ""}
 </section>
 ${body}

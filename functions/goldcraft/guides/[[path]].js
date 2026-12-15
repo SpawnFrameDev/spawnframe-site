@@ -11,7 +11,7 @@ import {
   HOUSE_CLASS, SHARE, THIN, CSS_V, MOTION_V, MOTION_JS_V, EVENTS_V, CONSENT_V, CHROME_V,
 } from "../market/[[path]].js";
 
-const TEMPLATE = "3";
+const TEMPLATE = "4";
 const CACHE_SECONDS = 3 * 3600;
 const GUIDES_CSS_V = "ceb29418"; // tools/stamp.py keeps this in step with goldcraft/guides.css
 const CF = "https://www.curseforge.com/wow/addons/goldcraftforever";
@@ -57,7 +57,7 @@ export async function onRequest(context) {
     const stored = res.clone();
     const h = new Headers(stored.headers);
     // a guide built without fresh numbers is kept only 10 minutes, so it recovers soon
-    h.set("Cache-Control", `public, max-age=${g && (!d || d.stale) ? 600 : CACHE_SECONDS}`);
+    h.set("Cache-Control", `public, max-age=${g && (!d || d.stale || d.playersOnly) ? 600 : CACHE_SECONDS}`);
     context.waitUntil(cache.put(key, new Response(stored.body, { headers: h })));
   }
   if (pick.explicit) {
