@@ -1,3 +1,21 @@
+// Times: pages say the clock time (true however long a page was cached); this turns each into "12 min ago"
+// from the reader's own clock and keeps it current. Runs on market pages and guides. (2026-12-15)
+(function () {
+  var els = [].slice.call(document.querySelectorAll("time[data-ago]"));
+  if (!els.length) return;
+  function tick() {
+    var now = Date.now();
+    els.forEach(function (el) {
+      var t = Date.parse(el.getAttribute("datetime")); if (isNaN(t)) return;
+      var m = Math.max(0, Math.round((now - t) / 60000)), h = Math.round(m / 60);
+      el.textContent = m < 1 ? "just now" : m < 60 ? m + " min ago" : h < 48 ? h + " h ago" : Math.round(h / 24) + " days ago";
+      el.title = new Date(t).toLocaleString();
+      el.classList.toggle("old", m >= 120);
+    });
+  }
+  tick(); setInterval(tick, 60000);
+})();
+
 // Market pages: auction house tabs. The house shown is the one in the link (#horde), else the one
 // you picked last time, else the most active house (most players sharing, then freshest scan).
 (function () {

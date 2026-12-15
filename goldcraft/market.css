@@ -137,3 +137,6 @@ html:not(.mk-tabbed) .mk-tabs { position: static; }
 .market .mk-market a:hover { color: var(--gold-bright); border-color: var(--gold); }
 .market .mk-market a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 .market .mk-market a.on { color: #2b1b08; background: linear-gradient(#f4d683, #c9973a); border-color: transparent; font-weight: 600; }
+
+/* a time over 2 hours old (goldcraft/market.js marks it) */
+time.old { color: #e0a060; }
