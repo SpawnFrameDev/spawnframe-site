@@ -176,7 +176,7 @@ async function loadFresh(context, cache, dataKey, kv, market) {
   if (kv && context && j.prices.length) context.waitUntil(kv.put("market:" + market.slug, JSON.stringify({ saved: Math.floor(Date.now() / 1000), j })).catch(() => {}));
   if (context) {
     context.waitUntil(cache.put(dataKey, new Response(JSON.stringify(j), {
-      headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_SECONDS}` },
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" },  // players' prices alone: kept 10 min, so Blizzard's copy takes over soon
     })));
   }
   const d = parse(j); d.playersOnly = true; return d;
