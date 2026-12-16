@@ -16,7 +16,7 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 20 * 60; // was 3 h: a page must never look fresher than it is (2026-12-15)
-const TEMPLATE = "16"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "17"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "258fa230"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "1545940b"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
