@@ -6,9 +6,15 @@
 export const MARKETS = [
   { slug: "us-normal", region: "US", ruleset: "Normal", label: "US · Normal" },
   { slug: "us-pvp", region: "US", ruleset: "PvP", label: "US · PvP" },
+  { slug: "us-rp", region: "US", ruleset: "RP", label: "US · RP" },
+  { slug: "us-rppvp", region: "US", ruleset: "RPPvP", label: "US · RP-PvP" },
   { slug: "eu-normal", region: "EU", ruleset: "Normal", label: "EU · Normal" },
   { slug: "eu-pvp", region: "EU", ruleset: "PvP", label: "EU · PvP" },
+  { slug: "eu-rp", region: "EU", ruleset: "RP", label: "EU · RP" },
+  { slug: "eu-rppvp", region: "EU", ruleset: "RPPvP", label: "EU · RP-PvP" },
 ];
+// RP and RP-PvP added 2026-12-16, once players' RP scans confirmed Blizzard's RP houses (goldcraft-prices
+// config/houses.json). Market keys spell RP-PvP "RPPvP", as the addon and Companion store it.
 export const DEFAULT_MARKET = MARKETS[0];
 export const BY_MARKET = Object.fromEntries(MARKETS.map((m) => [m.slug, m]));
 
