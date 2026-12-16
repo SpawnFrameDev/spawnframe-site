@@ -1,11 +1,11 @@
 {
-  "version": "0.9.1",
-  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.9.1.zip",
-  "sha256": "ccd6a74247e9e8c30da1ee3fbc15d954c7a867e14a18eae416baae34771ece5f",
-  "bytes": 20146369,
-  "released": "2026-12-13",
+  "version": "0.9.2",
+  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.9.2.zip",
+  "sha256": "e3944d58c732bf04dc4767faad56eeb093c7f04c12fe05ca076689c8be9e032a",
+  "bytes": 20151992,
+  "released": "2026-12-16",
   "min_version": "0.0.0",
   "notes": [
-    "Smaller downloads: the Companion now asks for its downloads compressed and fetches shared prices once an hour (Blizzard's hourly prices keep every house current in between). About a tenth of the data, so the free shared-price service keeps running as more players join."
+    "Finding your WoW folder: if the Companion can't find it, Status & Settings now has a \"Find it for me\" button and a box to paste the folder (no command line needed). It also looks in more places by itself: where Battle.net installed WoW, and the usual game folders on every drive."
   ]
 }
