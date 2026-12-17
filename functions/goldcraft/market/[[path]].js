@@ -478,7 +478,7 @@ function overviewPage(d) {
     : `<p class="dim">Not enough prices yet.</p>`;
   return page({
     title: "WoW Forever auction house prices and most profitable crafts today · GoldCraftForever",
-    description: `Today's most profitable crafts, best sellers and price moves at the WoW Forever ${d.market.label} auction houses (Alliance, Horde, Neutral), from Blizzard's auction house snapshots and players' newer scans. EU and PvP realms too. Updated every few hours.`,
+    description: `Today's most profitable crafts, best sellers and price moves at the WoW Forever ${d.market.label} auction houses (Alliance, Horde, Neutral), from Blizzard's auction house snapshots and players' newer scans. EU and PvP realms too. Updated every 30 minutes.`,
     canonical: "/goldcraft/market/",
     h1: "WoW Forever market today",
     lead: `<p class="lede">What's worth crafting, what's selling and what's moved at the three WoW Forever auction houses for <b>${esc(d.market.label)}</b> realms, from Blizzard's snapshot of every house and players' newer scans.</p>`,
@@ -554,7 +554,7 @@ function professionPage(prof, d) {
       ? `WoW Forever ${prof}: make money selling ${RAW[prof]} (today's prices)`
       : `Most profitable ${prof} recipes in WoW Forever (today's prices)`,
     description: gather
-      ? `How to make money with ${prof} in WoW Forever: what ${RAW[prof]} sell for today at the ${d.market.label} Alliance, Horde and Neutral auction houses, how many sell a day and the gold a day they bring.${hasRecipes ? ` Plus the most profitable ${prof} recipes.` : ""} Updated every few hours.`
+      ? `How to make money with ${prof} in WoW Forever: what ${RAW[prof]} sell for today at the ${d.market.label} Alliance, Horde and Neutral auction houses, how many sell a day and the gold a day they bring.${hasRecipes ? ` Plus the most profitable ${prof} recipes.` : ""} Updated every 30 minutes.`
       : `How to make money with ${prof} in WoW Forever: the most profitable ${prof} recipes today at the ${d.market.label} Alliance, Horde and Neutral auction houses, with material cost, sale price, profit and how many sell a day. EU, PvP and RP realms too. Updated every 30 minutes.`,
     canonical: `/goldcraft/market/${slug(prof)}/`,
     h1: gather ? `Making money with ${esc(prof)} in WoW Forever` : `Most profitable ${esc(prof)} recipes in WoW Forever`,
