@@ -16,7 +16,7 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 20 * 60; // was 3 h: a page must never look fresher than it is (2026-12-15)
-const TEMPLATE = "18"; // bump when the page design changes, so cached pages are rebuilt at once
+const TEMPLATE = "19"; // bump when the page design changes, so cached pages are rebuilt at once
 const CSS_V = "02807ebc"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "dcaf6eb5"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
@@ -516,7 +516,8 @@ function profAnswer(prof, d) {
     if (fl.length) return `Right now ${at}, the ${esc(prof)} material with the most gold seen changing hands is <b>${esc(fl[0].r.name)}</b>: about ${money(fl[0].r.each)} each after the cut, and at least ${num(Math.floor(fl[0].f))} sold a day ${FLOOR_NOTE}.`;
   }
   if ((RECIPES.professions[prof] || []).length) {
-    const all = crafts(d, h, prof).filter((r) => r.profit > 0);
+    // like the overview's best craft: leave out crafts a character can make only once a day or less often
+    const all = crafts(d, h, prof).filter((r) => r.profit > 0 && !(r.cd >= 20 * 3600));
     const selling = all.filter((r) => r.unitsDay > 0).sort((a, b) => b.goldDay - a.goldDay);
     if (selling.length) return `Right now ${at}, the most profitable ${esc(prof)} craft that's actually selling is <b>${esc(selling[0].name)}</b>: about ${money(selling[0].profit)} profit a craft, about ${num(selling[0].unitsDay)} sold a day.`;
     const fl = all.map((r) => ({ r, f: floorOf(d, h, r.item) })).filter((x) => x.f >= 1).sort((a, b) => b.r.profit * b.f - a.r.profit * a.f);
