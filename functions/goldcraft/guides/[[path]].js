@@ -11,7 +11,7 @@ import {
   HOUSE_CLASS, SHARE, THIN, MARKET_JS_V, CSS_V, MOTION_V, MOTION_JS_V, EVENTS_V, CONSENT_V, CHROME_V,
 } from "../market/[[path]].js";
 
-const TEMPLATE = "5";
+const TEMPLATE = "6";
 const CACHE_SECONDS = 20 * 60;
 const GUIDES_CSS_V = "ceb29418"; // tools/stamp.py keeps this in step with goldcraft/guides.css
 const CF = "https://www.curseforge.com/wow/addons/goldcraftforever";
@@ -366,7 +366,7 @@ ${sections}
 <ul class="gd-list">
 <li><b>Selling beats big.</b> A smaller profit on something that sells every day earns more than a big profit nobody pays.</li>
 <li><b>Farm your own materials and the profit goes up</b>, but compare it with simply selling them raw: that's what the materials are worth to you.</li>
-<li><b>Prices move.</b> These numbers refresh every few hours. A craft that pays today can stop paying when ten others start making it.</li>
+<li><b>Prices move.</b> These numbers refresh every 30 minutes. A craft that pays today can stop paying when ten others start making it.</li>
 <li><b>Each house is its own market.</b> Alliance, Horde and the neutral Blackwater house, separately for each region and ruleset.</li>
 </ul>
 <p>For one profession at a time, with every recipe, see the <a href="/goldcraft/market/">market pages</a>: ${PROFS.map(profLink).join(", ")}.</p>
@@ -375,7 +375,7 @@ ${sections}
     d, market, explicit, path, toc, body,
     title: "Most profitable crafts in WoW Forever right now | GoldCraftForever",
     h1: "Most profitable crafts in WoW Forever right now",
-    description: "The most profitable crafts in WoW Forever right now, across every profession, at each auction house: profit after the cut, how many sell a day and gold a day, updated every few hours.",
+    description: "The most profitable crafts in WoW Forever right now, across every profession, at each auction house: profit after the cut, how many sell a day and gold a day, updated every 30 minutes.",
     lead: `<p class="lede">Every profession's recipes, ranked by profit after the auction house cut at each house, split into crafts that are actually selling and ones that only look good on paper.</p>`,
   });
 }

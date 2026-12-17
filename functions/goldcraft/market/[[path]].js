@@ -16,8 +16,8 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 20 * 60; // was 3 h: a page must never look fresher than it is (2026-12-15)
-const TEMPLATE = "17"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "258fa230"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const TEMPLATE = "18"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "02807ebc"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "dcaf6eb5"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
 const EVENTS_V = "81d3d0d3"; // /events.js
@@ -191,7 +191,9 @@ function parse(j) {
   for (const s of j.stats || []) stats[s.market_key] = s;
   // the source is read from the data itself, so a page can never claim Blizzard's prices it doesn't have
   const blizzard = (j.stats || []).some((s) => s.blizzard);
-  return { now: j.now, items: j.items || {}, prices, stats, playersOnly: !blizzard };
+  // floor[house][item]: at least this many sold a day, from Blizzard's snapshots (only stacks seen partly
+  // bought, which a cancel can't do; goldcraft-prices tools/market.py). A floor, never the full count.
+  return { now: j.now, items: j.items || {}, prices, stats, floor: j.floor || {}, playersOnly: !blizzard };
 }
 
 const nameOf = (d, id) => (d.items[id] && d.items[id][0]) || `Item ${id}`;
@@ -490,6 +492,41 @@ function overviewPage(d) {
   });
 }
 
+// One sentence at the top answering "what's profitable right now?" (2026-12-16, the light version of the
+// profession page rewrite; the full one waits for the Dec 20 search check). It speaks for the house with the
+// most measured sales, counts a craft as "selling" only where sales were measured, and says so when none were.
+function answerHouse(d) {
+  const sold = (h) => Object.values(d.prices[h[0]] || {}).filter((p) => p.perDay > 0 && p.now > 0).length;
+  let best = d.houses.find((h) => HOUSE_CLASS[h[1]] === defaultHouse(d)) || d.houses[0];
+  for (const h of d.houses) if (sold(h) > sold(best)) best = h;
+  return best;
+}
+
+const FLOOR_NOTE = "(only counting stacks seen partly bought in Blizzard's hourly snapshots, so the real number is higher)";
+const floorOf = (d, h, id) => ((d.floor || {})[h[0]] || {})[String(id)] || 0;
+
+function profAnswer(prof, d) {
+  const h = answerHouse(d);
+  const at = `at the ${esc(d.market.label)} ${esc(h[1] === "Neutral" ? "Neutral (Blackwater)" : h[1])} auction house`;
+  if (GATHERED[prof]) {
+    const all = gathered(d, h, prof);
+    const raw = all.filter((r) => r.perDay > 0).sort((a, b) => b.each * b.perDay - a.each * a.perDay);
+    if (raw.length) return `Right now ${at}, the ${esc(prof)} material with the most gold changing hands is <b>${esc(raw[0].name)}</b>: about ${money(raw[0].each)} each after the cut, about ${num(raw[0].perDay)} sold a day.`;
+    const fl = all.map((r) => ({ r, f: floorOf(d, h, r.id) })).filter((x) => x.f >= 1).sort((a, b) => b.r.each * b.f - a.r.each * a.f);
+    if (fl.length) return `Right now ${at}, the ${esc(prof)} material with the most gold seen changing hands is <b>${esc(fl[0].r.name)}</b>: about ${money(fl[0].r.each)} each after the cut, and at least ${num(Math.floor(fl[0].f))} sold a day ${FLOOR_NOTE}.`;
+  }
+  if ((RECIPES.professions[prof] || []).length) {
+    const all = crafts(d, h, prof).filter((r) => r.profit > 0);
+    const selling = all.filter((r) => r.unitsDay > 0).sort((a, b) => b.goldDay - a.goldDay);
+    if (selling.length) return `Right now ${at}, the most profitable ${esc(prof)} craft that's actually selling is <b>${esc(selling[0].name)}</b>: about ${money(selling[0].profit)} profit a craft, about ${num(selling[0].unitsDay)} sold a day.`;
+    const fl = all.map((r) => ({ r, f: floorOf(d, h, r.item) })).filter((x) => x.f >= 1).sort((a, b) => b.r.profit * b.f - a.r.profit * a.f);
+    if (fl.length) return `Right now ${at}, the most profitable ${esc(prof)} craft that's seen selling is <b>${esc(fl[0].r.name)}</b>: about ${money(fl[0].r.profit)} profit a craft, and at least ${num(Math.floor(fl[0].f))} sold a day ${FLOOR_NOTE}.`;
+    const paper = all.filter((r) => r.listed >= THIN).sort((a, b) => b.profit - a.profit);
+    if (paper.length) return `Right now ${at}, no profitable ${esc(prof)} craft has measured sales yet. On paper the biggest profit is <b>${esc(paper[0].name)}</b> (about ${money(paper[0].profit)} a craft), but nobody has been seen buying it, so treat it as untested.`;
+  }
+  return "";
+}
+
 function professionPage(prof, d) {
   let body = "", any = 0;
   const gather = !!GATHERED[prof];
@@ -518,12 +555,13 @@ function professionPage(prof, d) {
       : `Most profitable ${prof} recipes in WoW Forever (today's prices)`,
     description: gather
       ? `How to make money with ${prof} in WoW Forever: what ${RAW[prof]} sell for today at the ${d.market.label} Alliance, Horde and Neutral auction houses, how many sell a day and the gold a day they bring.${hasRecipes ? ` Plus the most profitable ${prof} recipes.` : ""} Updated every few hours.`
-      : `How to make money with ${prof} in WoW Forever: the most profitable ${prof} recipes today at the ${d.market.label} Alliance, Horde and Neutral auction houses, with material cost, sale price, profit and how many sell a day. EU and PvP realms too. Updated every few hours.`,
+      : `How to make money with ${prof} in WoW Forever: the most profitable ${prof} recipes today at the ${d.market.label} Alliance, Horde and Neutral auction houses, with material cost, sale price, profit and how many sell a day. EU, PvP and RP realms too. Updated every 30 minutes.`,
     canonical: `/goldcraft/market/${slug(prof)}/`,
     h1: gather ? `Making money with ${esc(prof)} in WoW Forever` : `Most profitable ${esc(prof)} recipes in WoW Forever`,
     lead: (gather
       ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three <b>${esc(d.market.label)}</b> auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from Blizzard's auction house snapshot and players' newer scans.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
       : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from Blizzard's auction house snapshot and players' newer scans. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
+      + (() => { const a = any ? profAnswer(prof, d) : ""; return a ? `<p class="mk-answer">${a}</p>` : ""; })()
       + `${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
     body: houseTabs(d) + body,
     prof,
