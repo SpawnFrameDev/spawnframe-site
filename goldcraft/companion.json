@@ -1,11 +1,11 @@
 {
-  "version": "0.9.2",
-  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.9.2.zip",
-  "sha256": "e3944d58c732bf04dc4767faad56eeb093c7f04c12fe05ca076689c8be9e032a",
-  "bytes": 20151992,
-  "released": "2026-12-16",
+  "version": "0.9.3",
+  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.9.3.zip",
+  "sha256": "1fc403fe84f740d92e8b88160379c0d8887ccac4d5492b98c8119825eb73acf8",
+  "bytes": 20213155,
+  "released": "2026-12-18",
   "min_version": "0.0.0",
   "notes": [
-    "Finding your WoW folder: if the Companion can't find it, Status & Settings now has a \"Find it for me\" button and a box to paste the folder (no command line needed). It also looks in more places by itself: where Battle.net installed WoW, and the usual game folders on every drive."
+    "Honest sales numbers: where only Blizzard's hourly data is behind a sales figure, the Companion now says it's \"at least\" that many, since Blizzard's data only shows stacks bought partly. Feature counts also note when you add a plan step or watch an item (counts only, as before; off on the Online page)."
   ]
 }
