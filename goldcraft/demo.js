@@ -133,7 +133,7 @@
   // ---------- the window frame ----------
   var SECTIONS = [
     { key: "home", title: "Home", em: "emblem_home" }, { key: "professions", title: "Professions", em: "emblem_recipes" },
-    { key: "market", title: "Market", em: "emblem_market" }, { key: "materials", title: "Materials" }, { key: "shopping", title: "Shopping" },
+    { key: "market", title: "Market", em: "emblem_market" }, { key: "materials", title: "Materials" }, { key: "shopping", title: "Craft Queue" },
     { key: "budget", title: "Budget" }, { key: "bags", title: "Bags" }, { key: "ledger", title: "Ledger" }, { key: "friends", title: "Friends" }
   ];
   var st = { sec: "home", page: "home", homeMode: "plan", market: "tin", recipe: 0, prof: "Alchemy", marketView: "all", item: null, panel: true, aucTab: "sale" };
@@ -587,7 +587,7 @@
       text: "Every crafting item you've scanned: price now, usual price, a 14-day price line, sells per day and the gold a day they bring, sorted by gold a day. The small arrow in a column title filters the list by that column. Click any row (try it) for its chart and the item panel.",
       best: "Sort by Sells/day before you craft anything. A big margin on something nobody buys isn't profit." },
     { page: "market", item: "earthroot", el: "#ipanel", title: "The item panel (new in 0.38)",
-      text: "Click an item in Market, Materials, Shopping or Bags and this panel opens on the right: the price now at each auction house, the low, average and high of the last 30 days, its price line, how fast it sells, every recipe it's used in (click one to open it) and how many you have. The arrow on its edge hides it.",
+      text: "Click an item in Market, Materials, the Craft Queue or Bags and this panel opens on the right: the price now at each auction house, the low, average and high of the last 30 days, its price line, how fast it sells, every recipe it's used in (click one to open it) and how many you have. The arrow on its edge hides it.",
       best: "With the auction house open, double-click any item in a list to search for it there, or use the panel's button." },
     { page: "market", el: "#tipw", tip: true, title: "Tooltips: all three houses on every item",
       text: "Hover any item in the game and the tooltip shows the cheapest price at each house, how many sell a day, your own sales, what a vendor pays, its best use, what it's used to make and which of your characters has it.",
@@ -606,10 +606,10 @@
       best: "Check it after a farming trip, before you post anything." },
     { page: "budget", el: "#budget-sum", title: "Budget: \"I have 8g. What should I craft?\"",
       text: "Type an amount and press Calculate for the most profitable crafting plan you can afford. It uses your own materials first, walks the real listings for what it buys, never plans to sell more than about a day of real sales, and warns when you'd run out of bag space.",
-      best: "Queue this plan sends it to Shopping in one click." },
-    { page: "shopping", el: "#shop-list", title: "Shopping: one list for your queue",
-      text: "Queue recipes and get one shopping list: what you need, what's in your bags, what's on your alts (blue), and for each material whether to BUY (and where) or GATHER (and how long it takes you).",
-      best: "At the auction house, Shopping run steps through the list one item at a time." },
+      best: "Queue this plan sends it to the Craft Queue in one click." },
+    { page: "shopping", el: "#shop-list", title: "Craft Queue: one list for what you're making",
+      text: "Queue recipes and get one list of materials: what you need, what's in your bags, what's on your alts (blue), and for each material whether to BUY (and where) or GATHER (and how long it takes you).",
+      best: "At the auction house, Shopping run steps through the list one item at a time. In the game, Craft next then crafts each ready recipe, a whole batch per click." },
     { page: "shopping", el: "#aucw", win: "aucw", aucTab: "sale", title: "My auctions: undercuts and reposts",
       text: "A My auctions button sits by the auction house. Check prices looks up each of your items live and marks anything UNDERCUT, with a repost price 1 copper under the cheapest other seller, never under what yours cost or what a vendor pays.",
       best: "Press Check prices each visit and repost only what's undercut. Posting always ends with the game's own Post button." },
