@@ -17,13 +17,13 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 20 * 60; // was 3 h: a page must never look fresher than it is (2026-12-15)
-const TEMPLATE = "20"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "8a7146cc"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const TEMPLATE = "21"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "b3450300"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "dcaf6eb5"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
 const EVENTS_V = "81d3d0d3"; // /events.js
 const CONSENT_V = "7fc6fb93"; // /consent.js
-const MARKET_JS_V = "3884c6e6"; // goldcraft/market.js
+const MARKET_JS_V = "e7c12871"; // goldcraft/market.js
 const SHARE = 0.2;      // gold a day assumes you sell 20% of what the house sells a day (as the addon does)
 const ODD_HIGH = 1.6;
 const THIN = 5;
@@ -233,12 +233,14 @@ function crafts(d, house, onlyProf) {
       if (!ok || cost <= 0) continue;
       const sale = valueUnit(p) * qty * (1 - cut);
       const profit = sale - cost;
-      const perDay = p.perDay > 0 ? p.perDay / qty : 0;      // crafts a day the house takes
+      // sales evidence: players' measured sales, else Blizzard's "at least" floor (2026-12-20)
+      const atLeast = p.perDay > 0 ? 0 : floorOf(d, house, item);
+      const perDay = (p.perDay > 0 ? p.perDay : atLeast) / qty; // crafts a day the house takes (a floor if atLeast)
       // crafts a day you'd make: your share of what sells, but never more than the cooldown allows
       // one character (Mooncloth once every 4 days, transmutes once a day...) (2026-12-08)
       const cap = cd > 0 ? 86400 / cd : Infinity;
       const crafts = Math.min(perDay * SHARE, cap);
-      out.push({ prof, name, item, cd: cd || 0, cost, sale, profit, perDay, unitsDay: p.perDay || 0, goldDay: profit > 0 ? profit * crafts : 0, capped: perDay * SHARE > cap, listed: p.qty });
+      out.push({ prof, name, item, cd: cd || 0, cost, sale, profit, perDay, unitsDay: p.perDay || 0, atLeast, goldDay: profit > 0 ? profit * crafts : 0, capped: perDay * SHARE > cap, listed: p.qty });
     }
   }
   return out;
@@ -259,7 +261,9 @@ function gathered(d, house, prof) {
     const p = d.prices[mk] && d.prices[mk][id];
     if (!p || !(p.now > 0) || unproven(p)) continue;
     const each = valueUnit(p) * (1 - cut);
-    out.push({ id, name: nameOf(d, id), each, perDay: p.perDay || 0, listed: p.qty, goldDay: p.perDay > 0 ? each * p.perDay * SHARE : 0 });
+    const atLeast = p.perDay > 0 ? 0 : floorOf(d, house, id);
+    const sold = p.perDay > 0 ? p.perDay : atLeast;
+    out.push({ id, name: nameOf(d, id), each, perDay: p.perDay || 0, atLeast, listed: p.qty, goldDay: sold > 0 ? each * sold * SHARE : 0 });
   }
   return out.sort((a, b) => (b.goldDay - a.goldDay) || (b.each - a.each));
 }
@@ -268,8 +272,11 @@ function sellers(d, house) {
   const [mk] = house;
   const out = [];
   for (const [id, p] of Object.entries(d.prices[mk] || {})) {
-    if (!(p.perDay > 0) || !(p.now > 0)) continue;
-    out.push({ id, name: nameOf(d, id), price: valueUnit(p), perDay: p.perDay, listed: p.qty, volume: valueUnit(p) * p.perDay });
+    if (!(p.now > 0)) continue;
+    const atLeast = p.perDay > 0 ? 0 : floorOf(d, house, id);
+    const sold = p.perDay > 0 ? p.perDay : atLeast;
+    if (!(sold >= 1)) continue;
+    out.push({ id, name: nameOf(d, id), price: valueUnit(p), perDay: sold, atLeast, listed: p.qty, volume: valueUnit(p) * sold });
   }
   return out.sort((a, b) => b.volume - a.volume);
 }
@@ -343,11 +350,19 @@ function houseTabs(d) {
 }
 const houseSection = (label, inner) => `<section class="mk-house ${HOUSE_CLASS[label]}" id="house-${HOUSE_CLASS[label]}" data-house="${HOUSE_CLASS[label]}" role="tabpanel"><h2>${label} auction house</h2>${inner}</section>`;
 
+// "Sold a day" and "Gold a day" cells: measured, at least (Blizzard floor), or no sales seen (2026-12-20)
+const FLOOR_TIP = "At least: only stacks seen partly bought in Blizzard's hourly snapshots, so the real number is higher";
+const soldCell = (measured, atLeast) => measured ? num(measured)
+  : atLeast >= 1 ? `<span title="${FLOOR_TIP}">≥ ${num(Math.floor(atLeast))}</span>`
+  : `<span class="dim" title="No sales seen yet: the profit is an asking price, not a sale">none seen</span>`;
+const goldCell = (gold, measured) => gold ? (measured ? "" : "≥ ") + money(gold) : "—";
+const EVIDENCE_NOTE = `<p class="dim">≥ = at least that many sold a day (stacks seen partly bought in Blizzard's hourly snapshots, last 7 days), so the real number is higher. "None seen" = nobody has been seen buying it yet: its profit is an asking price, not a sale.</p>`;
+
 function craftTable(rows, showProf) {
   if (!rows.length) return `<p class="dim">Not enough prices for this yet.</p>`;
   return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Craft</th>${showProf ? "<th>Profession</th>" : ""}<th>Materials</th><th>Sells for</th><th>Profit</th><th>Sold a day</th><th>Gold a day</th></tr></thead><tbody>${rows
-    .map((r) => `<tr><td>${esc(r.name)}${cooldown(r.cd)}</td>${showProf ? `<td><a href="/goldcraft/market/${slug(r.prof)}/">${esc(r.prof)}</a></td>` : ""}<td>${money(r.cost)}</td><td>${money(r.sale)}</td><td class="${r.profit >= 0 ? "pos" : "neg"}">${money(r.profit)}</td><td>${r.unitsDay ? num(r.unitsDay) : "—"}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
-    .join("")}</tbody></table></div>`;
+    .map((r) => `<tr><td>${esc(r.name)}${cooldown(r.cd)}</td>${showProf ? `<td><a href="/goldcraft/market/${slug(r.prof)}/">${esc(r.prof)}</a></td>` : ""}<td>${money(r.cost)}</td><td>${money(r.sale)}</td><td class="${r.profit >= 0 ? "pos" : "neg"}">${money(r.profit)}</td><td>${soldCell(r.unitsDay, r.atLeast)}</td><td>${goldCell(r.goldDay, r.unitsDay)}</td></tr>`)
+    .join("")}</tbody></table></div>${EVIDENCE_NOTE}`;
 }
 
 // "once a day" / "once every 4 days" for crafts on a cooldown: their profit can't be repeated at will
@@ -361,16 +376,16 @@ function cooldown(sec) {
 function gatherTable(rows) {
   if (!rows.length) return `<p class="dim">Not enough prices for this yet.</p>`;
   return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Item</th><th>Sells for</th><th>Sold a day</th><th>Listed</th><th>Gold a day</th></tr></thead><tbody>${rows
-    .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.each)}</td><td>${r.perDay ? num(r.perDay) : "—"}</td><td>${r.listed.toLocaleString("en-US")}</td><td>${r.goldDay ? money(r.goldDay) : "—"}</td></tr>`)
+    .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.each)}</td><td>${soldCell(r.perDay, r.atLeast)}</td><td>${r.listed.toLocaleString("en-US")}</td><td>${goldCell(r.goldDay, r.perDay)}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
 
 const RAW = { Herbalism: "herbs", Mining: "ore, bars, stone and gems", Skinning: "leather, hides and scales", Fishing: "raw fish" };
 
 function sellerTable(rows) {
-  if (!rows.length) return `<p class="dim">No sales measured here yet.</p>`;
+  if (!rows.length) return `<p class="dim">No sales seen here yet.</p>`;
   return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Item</th><th>Price</th><th>Sold a day</th><th>Listed</th></tr></thead><tbody>${rows
-    .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.price)}</td><td>${num(r.perDay)}</td><td>${r.listed.toLocaleString("en-US")}</td></tr>`)
+    .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.price)}</td><td>${r.atLeast ? soldCell(0, r.atLeast) : num(r.perDay)}</td><td>${r.listed.toLocaleString("en-US")}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
 
@@ -453,6 +468,8 @@ ${FOOTER}
 </html>`;
 }
 
+const evidence = (r) => (r.unitsDay > 0 || r.atLeast >= 1 ? 1 : 0);
+
 function overviewPage(d) {
   let body = "";
   const best = {};
@@ -465,16 +482,16 @@ function overviewPage(d) {
       const b = (best[r.prof] ||= { prof: r.prof, count: 0, top: null });
       b.count++;
       if (r.cd >= LONG_CD) continue;
-      if (!b.top || r.profit > b.top.profit) b.top = { ...r, house: h[1] };
+      if (!b.top || evidence(r) > evidence(b.top) || (evidence(r) === evidence(b.top) && r.profit > b.top.profit)) b.top = { ...r, house: h[1] };
     }
     body += houseSection(h[1], `<h3>Prices far from usual</h3>${moverList(movers(d, h))}
 <h3>Most profitable crafts</h3>${craftTable(top, true)}
 <h3>What sells most</h3>${sellerTable(sellers(d, h).slice(0, 12))}`);
   }
-  const profRows = Object.values(best).filter((b) => b.top).sort((a, b) => b.top.profit - a.top.profit);
+  const profRows = Object.values(best).filter((b) => b.top).sort((a, b) => (evidence(b.top) - evidence(a.top)) || (b.top.profit - a.top.profit));
   const profTable = profRows.length
     ? `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Profession</th><th>Best craft right now</th><th>Profit each</th><th>Profitable crafts</th></tr></thead><tbody>${profRows
-        .map((b) => `<tr><td><a href="/goldcraft/market/${slug(b.prof)}/">${esc(b.prof)}</a></td><td>${esc(b.top.name)} <span class="dim">(${b.top.house})</span></td><td>${money(b.top.profit)}</td><td>${b.count}</td></tr>`)
+        .map((b) => `<tr><td><a href="/goldcraft/market/${slug(b.prof)}/">${esc(b.prof)}</a></td><td>${esc(b.top.name)} <span class="dim">(${b.top.house})</span>${evidence(b.top) ? "" : ' <span class="dim">· no sales seen yet</span>'}</td><td>${money(b.top.profit)}</td><td>${b.count}</td></tr>`)
         .join("")}</tbody></table></div><p class="dim">Crafts on a cooldown of a day or more (Mooncloth, transmutes) aren't picked here: one character can make them only every 1–4 days. They're still listed on each profession page.</p>`
     : `<p class="dim">Not enough prices yet.</p>`;
   return page({
@@ -568,7 +585,13 @@ function professionPage(prof, d) {
     lead: (gather
       ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three <b>${esc(d.market.label)}</b> auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from Blizzard's auction house snapshot and players' newer scans.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
       : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from Blizzard's auction house snapshot and players' newer scans. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
-      + (() => { const a = any ? profAnswer(prof, d) : ""; return a ? `<p class="mk-answer">${a}</p>` : ""; })()
+      + (() => {
+        const a = any ? profAnswer(prof, d) : "";
+        if (!a) return "";
+        const link = `https://spawnframe.dev/goldcraft/market/${slug(prof)}/?market=${d.market.slug}&utm_source=share&utm_medium=social&utm_campaign=answer`;
+        const text = a.replace(/<[^>]+>/g, "").replace(/\s*\(only counting[^)]*\)/, "");
+        return `<p class="mk-answer">${a} <button type="button" class="mk-share" data-url="${esc(link)}" data-text="${esc(text)}">Share</button></p>`;
+      })()
       + `${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
     body: (INTRO[prof] ? `<section class="mk-intro"><h2>How ${esc(prof)} makes gold</h2>${INTRO[prof].map((x) => `<p>${esc(x)}</p>`).join("")}</section>` : "") + houseTabs(d) + body,
     cta: PRODUCT[prof],

@@ -148,3 +148,7 @@ time.old { color: #e0a060; }
 .market .mk-intro { max-width: 760px; margin: 0 auto 8px; text-align: left; }
 .market .mk-intro h2 { text-align: left; margin: 0 0 14px; line-height: 1.25; }
 .market .mk-intro p { color: var(--text); line-height: 1.65; margin: 0 0 14px; }
+
+/* ---- Share one answer (2026-12-20) ---- */
+.market .mk-share { margin-left: 6px; font: 600 13px/1 var(--sans); color: var(--gold-bright); background: transparent; border: 1px solid var(--rim); border-radius: 99px; padding: 5px 10px; cursor: pointer; vertical-align: middle; }
+.market .mk-share:hover, .market .mk-share:focus-visible { border-color: var(--gold); outline: none; }

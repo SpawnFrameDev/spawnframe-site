@@ -93,3 +93,17 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(centre);
   }
 })();
+
+// Share one answer (2026-12-20): the phone's share sheet where there is one, else copy the link.
+// The link carries utm_source=share so shared visits show up in analytics.
+(function () {
+  [].slice.call(document.querySelectorAll(".mk-share")).forEach(function (b) {
+    b.addEventListener("click", function () {
+      var url = b.getAttribute("data-url"), text = b.getAttribute("data-text");
+      if (navigator.share) { navigator.share({ title: document.title, text: text, url: url }).catch(function () {}); return; }
+      var done = function () { b.textContent = "Link copied"; setTimeout(function () { b.textContent = "Share"; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text + " " + url).then(done, function () { window.prompt("Copy this link:", url); });
+      else window.prompt("Copy this link:", url);
+    });
+  });
+})();
