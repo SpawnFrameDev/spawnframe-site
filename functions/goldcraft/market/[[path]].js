@@ -10,14 +10,15 @@
 import RECIPES from "../../_lib/recipes.js";
 import { HEADER, FOOTER } from "../../_lib/chrome.js";
 import { MARKETS, DEFAULT_MARKET, BY_MARKET, housesOf } from "../../_lib/markets.js";
+import { INTRO, PRODUCT, ENCHANT_MATS } from "../../_lib/profcopy.js";
 // the shared header and footer change the page too: part of the cache key
 const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); })();
 
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 20 * 60; // was 3 h: a page must never look fresher than it is (2026-12-15)
-const TEMPLATE = "19"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "02807ebc"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const TEMPLATE = "20"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "8a7146cc"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "dcaf6eb5"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
 const EVENTS_V = "81d3d0d3"; // /events.js
@@ -384,7 +385,7 @@ const METHOD = `<details class="method"><summary>How these numbers work</summary
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
-function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed, market, explicit, playersOnly }) {
+function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed, market, explicit, playersOnly, cta }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -444,7 +445,7 @@ ${HEADER}
 </section>
 ${body}
 ${METHOD}
-<div class="note mk-cta"><p><strong>See this for your own characters, in game:</strong> what to craft with what you have, what to post where, and a daily plan. GoldCraftForever is free.</p>
+<div class="note mk-cta"><p>${cta ? `<strong>For your own character:</strong> ${esc(cta)} It's a free addon.` : `<strong>See this for your own characters, in game:</strong> what to craft with what you have, what to post where, and a daily plan. GoldCraftForever is free.`}</p>
 <div class="cta"><a class="btn gold" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download free on CurseForge</a> <a class="btn ghost" href="/goldcraft/">Take the tour</a></div></div>
 </main>
 ${FOOTER}
@@ -539,11 +540,16 @@ function professionPage(prof, d) {
       any += raw.length;
       sec += `<h3>${esc(prof)} ${esc(RAW[prof])} sold raw</h3>${gatherTable(raw.slice(0, 30))}`;
     }
+    if (prof === "Enchanting") {
+      const mats = materials(d, h, ENCHANT_MATS);
+      any += mats.length;
+      sec += `<h3>Enchanting materials</h3>${matTable(mats)}`;
+    }
     if (hasRecipes) {
       const all = crafts(d, h, prof);
       const selling = all.filter((r) => r.profit > 0).sort(byValue).slice(0, 25);
       any += all.length;
-      sec += `<h3>Most profitable ${esc(prof)} crafts</h3>${craftTable(selling, false)}
+      sec += `<h3>${prof === "Enchanting" ? "Enchanting items you can sell" : `Most profitable ${esc(prof)} crafts`}</h3>${craftTable(selling, false)}
 <p class="dim">${all.length} ${esc(prof)} recipes priced here (all materials and the result have a recent price).</p>`;
     }
     body += houseSection(h[1], sec);
@@ -564,7 +570,8 @@ function professionPage(prof, d) {
       : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from Blizzard's auction house snapshot and players' newer scans. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
       + (() => { const a = any ? profAnswer(prof, d) : ""; return a ? `<p class="mk-answer">${a}</p>` : ""; })()
       + `${any ? "" : `<p class="dim">Nothing for ${esc(prof)} can be priced yet.</p>`}`,
-    body: houseTabs(d) + body,
+    body: (INTRO[prof] ? `<section class="mk-intro"><h2>How ${esc(prof)} makes gold</h2>${INTRO[prof].map((x) => `<p>${esc(x)}</p>`).join("")}</section>` : "") + houseTabs(d) + body,
+    cta: PRODUCT[prof],
     prof,
     stale: d.stale,
     playersOnly: d.playersOnly,
@@ -572,6 +579,24 @@ function professionPage(prof, d) {
     market: d.market,
     explicit: d.explicit,
   });
+}
+
+// prices of a fixed list of materials at one house (the Enchanting page's dusts, essences and shards)
+function materials(d, house, ids) {
+  const [mk, , cut] = house;
+  const out = [];
+  for (const id of ids) {
+    const p = d.prices[mk] && d.prices[mk][id];
+    if (!p || !(p.now > 0) || unproven(p)) continue;
+    out.push({ id, name: nameOf(d, id), each: valueUnit(p) * (1 - cut), perDay: p.perDay || 0, atLeast: floorOf(d, house, id), listed: p.qty });
+  }
+  return out.sort((a, b) => (b.perDay * b.each - a.perDay * a.each) || (b.atLeast * b.each - a.atLeast * a.each) || (b.each - a.each));
+}
+function matTable(rows) {
+  if (!rows.length) return `<p class="dim">Not enough prices for this yet.</p>`;
+  return `<div class="tbl" tabindex="0" role="region" aria-label="Scrollable table"><table><thead><tr><th>Material</th><th>Sells for</th><th>Sold a day</th><th>Listed</th></tr></thead><tbody>${rows
+    .map((r) => `<tr><td>${esc(r.name)}</td><td>${money(r.each)}</td><td>${r.perDay ? num(r.perDay) : r.atLeast >= 1 ? `<span title="At least: only stacks seen partly bought are counted">≥ ${num(Math.floor(r.atLeast))}</span>` : "—"}</td><td>${r.listed.toLocaleString("en-US")}</td></tr>`)
+    .join("")}</tbody></table></div>`;
 }
 
 function unavailablePage(prof, market) {
