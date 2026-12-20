@@ -145,5 +145,6 @@ time.old { color: #e0a060; }
 .mk-answer { max-width: 62ch; margin: 14px auto 0; padding: 12px 16px; border-left: 3px solid var(--gold); background: rgba(227,187,94,0.07); border-radius: 0 8px 8px 0; font-size: 16px; line-height: 1.55; text-align: left; }
 
 /* ---- Profession intros (2026-12-20) ---- */
-.market .mk-intro { max-width: 760px; margin: 0 auto 8px; }
+.market .mk-intro { max-width: 760px; margin: 0 auto 8px; text-align: left; }
+.market .mk-intro h2 { text-align: left; margin: 0 0 14px; line-height: 1.25; }
 .market .mk-intro p { color: var(--text); line-height: 1.65; margin: 0 0 14px; }
