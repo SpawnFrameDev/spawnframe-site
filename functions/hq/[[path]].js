@@ -60,6 +60,16 @@ async function signedIn(request, env) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+async function imageFile(env, kind, id, download) {
+  if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
+  const buf = await env.PRICES_KV.get(`video:${kind}:${id}`, "arrayBuffer");
+  if (!buf) return NOT_FOUND();
+  const type = kind === "card" ? "image/png" : "image/jpeg";
+  const h = { ...HEADERS, "Content-Type": type };
+  if (download) h["Content-Disposition"] = `attachment; filename="SpawnFrame ${kind} ${id}.${kind === "card" ? "png" : "jpg"}"`;
+  return new Response(buf, { headers: h });
+}
+
 async function videoFile(env, id, request, download) {
   if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
   const buf = await env.PRICES_KV.get("video:file:" + id, "arrayBuffer");
@@ -96,13 +106,19 @@ async function videosPage(env) {
     ? `<b style="color:#3DDC97">posted</b>${h[p + "_published"] ? " " + esc(h[p + "_published"]) : ""}`
     : `<span style="color:#FFB020">not posted yet</span>`;
   const slotName = { "9am": "9 AM", "1pm": "1 PM", "7pm": "7 PM" };
+  const bestCard = {};
+  for (const v of list) if (v.images) {
+    const d = new Date(v.made * 1000).toLocaleDateString("en-US", { timeZone: "America/New_York" });
+    if (!bestCard[d] || v.score > bestCard[d].score) bestCard[d] = v;
+  }
+  const strongest = new Set(Object.values(bestCard).map((v) => v.id));
   const cards = list.map((v) => {
     const made = new Date(v.made * 1000).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     const rows = Object.entries(v.houses || {}).map(([h, x]) => `<tr><td>${esc(h)}</td><td>${esc(x.now)}</td><td>${esc(x.usual)} (${x.vs_usual > 0 ? "+" : ""}${x.vs_usual}%)</td><td>${esc(x.profit_now)}</td><td>${esc(x.profit_usual)}</td><td>≥${x.sold_a_day_at_least}</td><td>${x.listings ?? "?"}</td></tr>`).join("");
     const age = now - v.snapshot, h = byId[v.id];
     const stale = age > 2 * 3600
       ? `<p class="warn">Prices are ${ago(age)} old. They may have moved since: check the <a href="https://spawnframe.dev/goldcraft/market/?market=${esc(v.market_slug || "")}">market page</a> before posting, or skip this one.</p>` : "";
-    return `<section class="v"><h2>${esc(slotName[v.slot] || v.slot)} · ${esc(v.item)} <small>${esc(v.market)} · ${esc(v.category_label)} · ${v.score}/100</small></h2>
+    return `<section class="v"><h2>${esc(slotName[v.slot] || v.slot)} · ${esc(v.item)} <small>${esc(v.market)} · ${esc(v.category_label)} · ${v.score}/100 · ${v.format === "mystery" ? "mystery format" : "original format"}</small></h2>
 <p class="dim">Made ${esc(made)} ET from the ${esc(v.when)} snapshot (${ago(age)} old now). Ref ${esc(v.ref || v.id)}. Checks: figures ${esc(v.checks?.figures)}, layout ${esc(v.checks?.layout)}.</p>
 <p class="dim">YouTube: ${posted(h, "youtube")} · Instagram: ${posted(h, "instagram")}</p>${stale}
 <div class="row"><video src="/hq/video/${esc(v.id)}.mp4" controls playsinline preload="metadata"></video>
@@ -111,6 +127,9 @@ async function videosPage(env) {
 <p class="dim">Risks: ${esc((v.risks || []).join("; ") || "none flagged")}</p>
 <a class="dl" href="/hq/video/${esc(v.id)}.mp4?download=1">Download video</a></div></div>
 <div class="t"><table><tr><th>House</th><th>Now</th><th>Usual</th><th>Profit now</th><th>Profit usual</th><th>Sold/day</th><th>Listings</th></tr>${rows}</table></div>
+${v.images ? `<div class="imgs"><div><img src="/hq/card/${esc(v.id)}.png" alt="Market card"><a class="dl" href="/hq/card/${esc(v.id)}.png?download=1">Download card</a>${strongest.has(v.id) ? ` <span class="best">Today's strongest card: post this one</span>` : ""}</div>
+<div><img src="/hq/cover/${esc(v.id)}.jpg" alt="Cover" class="cov"><a class="dl" href="/hq/cover/${esc(v.id)}.jpg?download=1">Download cover</a></div></div>
+${copyBox("Instagram card caption", v.card_caption)}` : ""}
 ${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.youtube?.description)}${copyBox("Instagram caption", v.instagram?.caption)}
 <p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio).</p></section>`;
   }).join("") || `<p class="dim">No videos ready yet. They're made about 80 minutes before 9 AM, 1 PM and 7 PM ET; a slot is skipped when no story qualifies.</p>`;
@@ -129,7 +148,7 @@ a{color:#00E5FF}.dim{color:#8A99B0;font-size:13px}.v{background:#0B1324;border:1
 .row{display:flex;gap:16px;flex-wrap:wrap}video{width:240px;max-width:100%;border-radius:10px;background:#000}.info{flex:1;min-width:240px}
 .dl{display:inline-block;background:#00E5FF;color:#06121c;font-weight:700;text-decoration:none;border-radius:8px;padding:9px 14px;margin-top:6px}
 .t{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;font-size:13px;width:100%}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid #233354;white-space:nowrap}th{color:#8A99B0}
-.warn{background:#2a1d08;border:1px solid #6b4a12;color:#FFD48A;border-radius:8px;padding:8px 10px;font-size:13px}.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
+.warn{background:#2a1d08;border:1px solid #6b4a12;color:#FFD48A;border-radius:8px;padding:8px 10px;font-size:13px}.imgs{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}.imgs img{display:block;width:240px;border-radius:10px;margin-bottom:6px}.imgs img.cov{width:135px}.best{display:inline-block;color:#06121c;background:#FFB020;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;margin-top:6px}.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
 button{background:#131F38;color:#00E5FF;border:1px solid #233354;border-radius:6px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px}</style></head>
 <body><main><p><a href="/hq/">← HQ</a></p><h1>Ready to post</h1>
 <p class="dim">Made automatically from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts and Instagram Reels, and paste the title and captions. Videos are kept for 7 days.</p>
@@ -159,6 +178,8 @@ export async function onRequest({ request, env, params }) {
   if (request.method === "GET" && sub === "videos") {
     return new Response(await videosPage(env), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
   }
+  const im = /^(card|cover)\/([\w-]+)\.(png|jpg)$/.exec(sub);
+  if (request.method === "GET" && im) return imageFile(env, im[1], im[2], url.searchParams.has("download"));
   const vm = /^video\/([\w-]+)\.mp4$/.exec(sub);
   if (request.method === "GET" && vm) {
     return videoFile(env, vm[1], request, url.searchParams.has("download") ? `SpawnFrame Short ${vm[1]}.mp4` : "");
