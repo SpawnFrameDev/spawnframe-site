@@ -81,14 +81,30 @@ function copyBox(label, text) {
   return `<div class="cp"><div class="cl">${esc(label)} <button type="button" data-copy>Copy</button></div><textarea readonly rows="${Math.min(8, String(text).split("\n").length + 2)}">${esc(text)}</textarea></div>`;
 }
 
+function ago(sec) {
+  const m = Math.round(sec / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
 async function videosPage(env) {
-  const list = (env.PRICES_KV && (await env.PRICES_KV.get("video:ready", "json"))) || [];
+  const now = Date.now() / 1000;
+  const all = (env.PRICES_KV && (await env.PRICES_KV.get("video:ready", "json"))) || [];
+  const history = (env.PRICES_KV && (await env.PRICES_KV.get("video:history", "json"))) || [];
+  const byId = Object.fromEntries(history.map((h) => [h.id, h]));
+  const list = all.filter((v) => !(v.expires && v.expires < now));
+  const posted = (h, p) => h && h[p + "_id"]
+    ? `<b style="color:#3DDC97">posted</b>${h[p + "_published"] ? " " + esc(h[p + "_published"]) : ""}`
+    : `<span style="color:#FFB020">not posted yet</span>`;
   const slotName = { "9am": "9 AM", "1pm": "1 PM", "7pm": "7 PM" };
   const cards = list.map((v) => {
     const made = new Date(v.made * 1000).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     const rows = Object.entries(v.houses || {}).map(([h, x]) => `<tr><td>${esc(h)}</td><td>${esc(x.now)}</td><td>${esc(x.usual)} (${x.vs_usual > 0 ? "+" : ""}${x.vs_usual}%)</td><td>${esc(x.profit_now)}</td><td>${esc(x.profit_usual)}</td><td>≥${x.sold_a_day_at_least}</td><td>${x.listings ?? "?"}</td></tr>`).join("");
+    const age = now - v.snapshot, h = byId[v.id];
+    const stale = age > 2 * 3600
+      ? `<p class="warn">Prices are ${ago(age)} old. They may have moved since: check the <a href="https://spawnframe.dev/goldcraft/market/?market=${esc(v.market_slug || "")}">market page</a> before posting, or skip this one.</p>` : "";
     return `<section class="v"><h2>${esc(slotName[v.slot] || v.slot)} · ${esc(v.item)} <small>${esc(v.market)} · ${esc(v.category_label)} · ${v.score}/100</small></h2>
-<p class="dim">Made ${esc(made)} ET from the ${esc(v.when)} snapshot. Checks: figures ${esc(v.checks?.figures)}, layout ${esc(v.checks?.layout)}.</p>
+<p class="dim">Made ${esc(made)} ET from the ${esc(v.when)} snapshot (${ago(age)} old now). Ref ${esc(v.ref || v.id)}. Checks: figures ${esc(v.checks?.figures)}, layout ${esc(v.checks?.layout)}.</p>
+<p class="dim">YouTube: ${posted(h, "youtube")} · Instagram: ${posted(h, "instagram")}</p>${stale}
 <div class="row"><video src="/hq/video/${esc(v.id)}.mp4" controls playsinline preload="metadata"></video>
 <div class="info"><p><b>${esc(v.headline)}</b> ${esc(v.why)}.</p>
 <p class="dim">${esc(v.profession)}: ${esc((v.materials || []).join(" + "))} (${esc(v.material_cost)} a craft). Best house: Alliance → ${esc(v.best_house?.Alliance)}, Horde → ${esc(v.best_house?.Horde)}.</p>
@@ -98,6 +114,14 @@ async function videosPage(env) {
 ${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.youtube?.description)}${copyBox("Instagram caption", v.instagram?.caption)}
 <p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio).</p></section>`;
   }).join("") || `<p class="dim">No videos ready yet. They're made about 80 minutes before 9 AM, 1 PM and 7 PM ET; a slot is skipped when no story qualifies.</p>`;
+  const status = (h) => h.status === "skipped" ? "skipped"
+    : h.youtube_id || h.instagram_id ? "published"
+    : h.made && now - h.made > 7 * 86400 ? "expired" : "ready";
+  const recent = history.filter((h) => h.made && now - h.made < 14 * 86400).sort((x, y) => y.made - x.made).map((h) =>
+    `<tr><td>${esc(h.date)}</td><td>${esc(slotName[h.slot] || h.slot)}</td><td>${esc(h.item || "–")}</td><td>${status(h)}</td>`
+    + `<td>${h.youtube_id ? `<a href="https://www.youtube.com/shorts/${esc(h.youtube_id)}">${esc(h.youtube_id)}</a>` : "–"}</td>`
+    + `<td>${h.instagram_id ? `<a href="https://www.instagram.com/p/${esc(h.instagram_id)}/">${esc(h.instagram_id)}</a>` : "–"}</td>`
+    + `<td>${h.pool ? `${h.pool.distinct} distinct of ${h.pool.qualified}` : "–"}</td></tr>`).join("") || `<tr><td colspan="7" class="dim">Nothing yet.</td></tr>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Ready to post · SpawnFrame HQ</title>
 <style>body{margin:0;background:#060A12;color:#C5D1E0;font:15px/1.5 system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
 h1{color:#F4F7FB;font-size:24px;margin:0 0 4px}h2{color:#F4F7FB;font-size:18px;margin:0 0 6px}h2 small{color:#8A99B0;font-weight:500;font-size:14px}
@@ -105,11 +129,14 @@ a{color:#00E5FF}.dim{color:#8A99B0;font-size:13px}.v{background:#0B1324;border:1
 .row{display:flex;gap:16px;flex-wrap:wrap}video{width:240px;max-width:100%;border-radius:10px;background:#000}.info{flex:1;min-width:240px}
 .dl{display:inline-block;background:#00E5FF;color:#06121c;font-weight:700;text-decoration:none;border-radius:8px;padding:9px 14px;margin-top:6px}
 .t{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;font-size:13px;width:100%}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid #233354;white-space:nowrap}th{color:#8A99B0}
-.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
+.warn{background:#2a1d08;border:1px solid #6b4a12;color:#FFD48A;border-radius:8px;padding:8px 10px;font-size:13px}.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
 button{background:#131F38;color:#00E5FF;border:1px solid #233354;border-radius:6px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px}</style></head>
 <body><main><p><a href="/hq/">← HQ</a></p><h1>Ready to post</h1>
 <p class="dim">Made automatically from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts and Instagram Reels, and paste the title and captions. Videos are kept for 7 days.</p>
 ${cards}
+<h2 style="margin-top:28px">Last 14 days</h2>
+<div class="t"><table><tr><th>Date</th><th>Slot</th><th>Item</th><th>Status</th><th>YouTube</th><th>Instagram</th><th>Stories that qualified</th></tr>${recent}</table></div>
+<p class="dim">Skipped = no story passed the score and checks for that slot (no weak videos to fill a quota). Expired = not posted within 7 days; the file is gone. "Posted" is filled in once the analytics job finds the post by its Ref line.</p>
 <script>document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=b.closest(".cp").querySelector("textarea");navigator.clipboard.writeText(t.value).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)},()=>{t.select()})});</script>
 </main></body></html>`;
 }
