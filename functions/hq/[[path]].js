@@ -127,8 +127,8 @@ async function videosPage(env) {
 <p class="dim">Risks: ${esc((v.risks || []).join("; ") || "none flagged")}</p>
 <a class="dl" href="/hq/video/${esc(v.id)}.mp4?download=1">Download video</a></div></div>
 <div class="t"><table><tr><th>House</th><th>Now</th><th>Usual</th><th>Profit now</th><th>Profit usual</th><th>Sold/day</th><th>Listings</th></tr>${rows}</table></div>
-${v.images ? `<div class="imgs"><div><img src="/hq/card/${esc(v.id)}.png" alt="Market card"><a class="dl" href="/hq/card/${esc(v.id)}.png?download=1">Download card</a>${strongest.has(v.id) ? ` <span class="best">Today's strongest card: post this one</span>` : ""}</div>
-<div><img src="/hq/cover/${esc(v.id)}.jpg" alt="Cover" class="cov"><a class="dl" href="/hq/cover/${esc(v.id)}.jpg?download=1">Download cover</a></div></div>
+${v.images ? `<div class="imgs"><div><img src="/hq/card/${esc(v.id)}" alt="Market card"><a class="dl" href="/hq/card/${esc(v.id)}?download=1">Download card</a>${strongest.has(v.id) ? ` <span class="best">Today's strongest card: post this one</span>` : ""}</div>
+<div><img src="/hq/cover/${esc(v.id)}" alt="Cover" class="cov"><a class="dl" href="/hq/cover/${esc(v.id)}?download=1">Download cover</a></div></div>
 ${copyBox("Instagram card caption", v.card_caption)}` : ""}
 ${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.youtube?.description)}${copyBox("Instagram caption", v.instagram?.caption)}
 <p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio).</p></section>`;
@@ -178,7 +178,9 @@ export async function onRequest({ request, env, params }) {
   if (request.method === "GET" && sub === "videos") {
     return new Response(await videosPage(env), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
   }
-  const im = /^(card|cover)\/([\w-]+)\.(png|jpg)$/.exec(sub);
+  // no .png/.jpg on these addresses: _routes.json sends any path ending in an image extension to static files,
+  // so it would never reach this function (and its sign-in check)
+  const im = /^(card|cover)\/([\w-]+)$/.exec(sub);
   if (request.method === "GET" && im) return imageFile(env, im[1], im[2], url.searchParams.has("download"));
   const vm = /^video\/([\w-]+)\.mp4$/.exec(sub);
   if (request.method === "GET" && vm) {
