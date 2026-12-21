@@ -6,7 +6,7 @@ const PLACES = { "": "/goldcraft/market/", gcf: "/goldcraft/", companion: "/gold
 export const go = (source, medium) => ({ request, params }) => {
   const url = new URL(request.url);
   const where = ((params.path || [])[0] || "").toLowerCase();
-  const path = PLACES[where] || (/^[a-z]{3,16}$/.test(where) ? `/goldcraft/market/${where}/` : PLACES[""]);
+  const path = PLACES[where] || (/^[a-z][a-z-]{2,15}$/.test(where) ? `/goldcraft/market/${where}/` : PLACES[""]);
   const q = new URLSearchParams({ utm_source: source, utm_medium: medium, utm_campaign: "spawnframe-" + source });
   return new Response(null, { status: 302, headers: { Location: `${url.origin}${path}?${q}`, "Cache-Control": "no-store" } });
 };
