@@ -9,6 +9,9 @@
 // Settings (Cloudflare Pages > Settings > Variables):
 //   ACCESS_TEAM  the Zero Trust team name (the part before .cloudflareaccess.com)
 //   ACCESS_AUD   the Access application's "Application Audience (AUD) Tag"
+// /hq/videos lists the ready-to-post Shorts made by goldcraft-prices (video.yml, KV "video:ready"), and
+// /hq/video/<id>.mp4 serves each file (KV "video:file:<id>", kept 7 days). Same sign-in as the page.
+//
 //   GH_DISPATCH_TOKEN (optional, secret) fine-grained GitHub token, Actions: read and write on
 //                spawnframe-reports only. Turns on the "Refresh now" button.
 
@@ -55,6 +58,62 @@ async function signedIn(request, env) {
   }
 }
 
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+async function videoFile(env, id, request, download) {
+  if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
+  const buf = await env.PRICES_KV.get("video:file:" + id, "arrayBuffer");
+  if (!buf) return NOT_FOUND();
+  const size = buf.byteLength;
+  const h = { ...HEADERS, "Content-Type": "video/mp4", "Accept-Ranges": "bytes" };
+  if (download) h["Content-Disposition"] = `attachment; filename="${download.replace(/[^\w .-]/g, "")}"`;
+  const m = /bytes=(\d*)-(\d*)/.exec(request.headers.get("Range") || "");
+  if (m && !download) {
+    const start = m[1] ? +m[1] : size - +m[2];
+    const end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+    if (!(start >= 0 && start <= end)) return new Response(null, { status: 416, headers: { ...h, "Content-Range": `bytes */${size}` } });
+    return new Response(buf.slice(start, end + 1), { status: 206, headers: { ...h, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
+  }
+  return new Response(buf, { headers: { ...h, "Content-Length": String(size) } });
+}
+
+function copyBox(label, text) {
+  return `<div class="cp"><div class="cl">${esc(label)} <button type="button" data-copy>Copy</button></div><textarea readonly rows="${Math.min(8, String(text).split("\n").length + 2)}">${esc(text)}</textarea></div>`;
+}
+
+async function videosPage(env) {
+  const list = (env.PRICES_KV && (await env.PRICES_KV.get("video:ready", "json"))) || [];
+  const slotName = { "9am": "9 AM", "1pm": "1 PM", "7pm": "7 PM" };
+  const cards = list.map((v) => {
+    const made = new Date(v.made * 1000).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const rows = Object.entries(v.houses || {}).map(([h, x]) => `<tr><td>${esc(h)}</td><td>${esc(x.now)}</td><td>${esc(x.usual)} (${x.vs_usual > 0 ? "+" : ""}${x.vs_usual}%)</td><td>${esc(x.profit_now)}</td><td>${esc(x.profit_usual)}</td><td>≥${x.sold_a_day_at_least}</td><td>${x.listings ?? "?"}</td></tr>`).join("");
+    return `<section class="v"><h2>${esc(slotName[v.slot] || v.slot)} · ${esc(v.item)} <small>${esc(v.market)} · ${esc(v.category_label)} · ${v.score}/100</small></h2>
+<p class="dim">Made ${esc(made)} ET from the ${esc(v.when)} snapshot. Checks: figures ${esc(v.checks?.figures)}, layout ${esc(v.checks?.layout)}.</p>
+<div class="row"><video src="/hq/video/${esc(v.id)}.mp4" controls playsinline preload="metadata"></video>
+<div class="info"><p><b>${esc(v.headline)}</b> ${esc(v.why)}.</p>
+<p class="dim">${esc(v.profession)}: ${esc((v.materials || []).join(" + "))} (${esc(v.material_cost)} a craft). Best house: Alliance → ${esc(v.best_house?.Alliance)}, Horde → ${esc(v.best_house?.Horde)}.</p>
+<p class="dim">Risks: ${esc((v.risks || []).join("; ") || "none flagged")}</p>
+<a class="dl" href="/hq/video/${esc(v.id)}.mp4?download=1">Download video</a></div></div>
+<div class="t"><table><tr><th>House</th><th>Now</th><th>Usual</th><th>Profit now</th><th>Profit usual</th><th>Sold/day</th><th>Listings</th></tr>${rows}</table></div>
+${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.youtube?.description)}${copyBox("Instagram caption", v.instagram?.caption)}
+<p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio).</p></section>`;
+  }).join("") || `<p class="dim">No videos ready yet. They're made about 80 minutes before 9 AM, 1 PM and 7 PM ET; a slot is skipped when no story qualifies.</p>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Ready to post · SpawnFrame HQ</title>
+<style>body{margin:0;background:#060A12;color:#C5D1E0;font:15px/1.5 system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+h1{color:#F4F7FB;font-size:24px;margin:0 0 4px}h2{color:#F4F7FB;font-size:18px;margin:0 0 6px}h2 small{color:#8A99B0;font-weight:500;font-size:14px}
+a{color:#00E5FF}.dim{color:#8A99B0;font-size:13px}.v{background:#0B1324;border:1px solid #233354;border-radius:14px;padding:16px;margin:18px 0}
+.row{display:flex;gap:16px;flex-wrap:wrap}video{width:240px;max-width:100%;border-radius:10px;background:#000}.info{flex:1;min-width:240px}
+.dl{display:inline-block;background:#00E5FF;color:#06121c;font-weight:700;text-decoration:none;border-radius:8px;padding:9px 14px;margin-top:6px}
+.t{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;font-size:13px;width:100%}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid #233354;white-space:nowrap}th{color:#8A99B0}
+.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
+button{background:#131F38;color:#00E5FF;border:1px solid #233354;border-radius:6px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px}</style></head>
+<body><main><p><a href="/hq/">← HQ</a></p><h1>Ready to post</h1>
+<p class="dim">Made automatically from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts and Instagram Reels, and paste the title and captions. Videos are kept for 7 days.</p>
+${cards}
+<script>document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=b.closest(".cp").querySelector("textarea");navigator.clipboard.writeText(t.value).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)},()=>{t.select()})});</script>
+</main></body></html>`;
+}
+
 export async function onRequest({ request, env, params }) {
   if (!(await signedIn(request, env))) return NOT_FOUND();
   const sub = (params.path || []).join("/");
@@ -69,6 +128,13 @@ export async function onRequest({ request, env, params }) {
       body: JSON.stringify({ ref: "main" }),
     });
     return Response.redirect(`${url.origin}/hq/?refresh=${r.ok ? "started" : "failed"}`, 303);
+  }
+  if (request.method === "GET" && sub === "videos") {
+    return new Response(await videosPage(env), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
+  }
+  const vm = /^video\/([\w-]+)\.mp4$/.exec(sub);
+  if (request.method === "GET" && vm) {
+    return videoFile(env, vm[1], request, url.searchParams.has("download") ? `SpawnFrame Short ${vm[1]}.mp4` : "");
   }
   if (sub !== "" || request.method !== "GET") return NOT_FOUND();
 
