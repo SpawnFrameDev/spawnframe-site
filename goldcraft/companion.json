@@ -1,11 +1,11 @@
 {
-  "version": "0.9.3",
-  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.9.3.zip",
-  "sha256": "1fc403fe84f740d92e8b88160379c0d8887ccac4d5492b98c8119825eb73acf8",
-  "bytes": 20213155,
-  "released": "2026-12-18",
+  "version": "0.9.4",
+  "url": "https://spawnframe.dev/goldcraft/download/GoldCraftCompanion-0.9.4.zip",
+  "sha256": "cc8b2f17690b446f1e5e6e7309aafbad8458128cd0457e04da69a53cd3995647",
+  "bytes": 20215042,
+  "released": "2026-12-23",
   "min_version": "0.0.0",
   "notes": [
-    "Honest sales numbers: where only Blizzard's hourly data is behind a sales figure, the Companion now says it's \"at least\" that many, since Blizzard's data only shows stacks bought partly. Feature counts also note when you add a plan step or watch an item (counts only, as before; off on the Online page)."
+    "Search finds drops: items no profession uses, like Basilisk Brain or Scorpok Pincer, can now be found by name on the Market page. Update GoldCraftForever to 0.42.2, scan the auction house once, and their names come in on the next import (they stay on your PC and are never uploaded). Any item with a price can also be found by its number, even before its name is known."
   ]
 }
