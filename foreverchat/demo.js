@@ -28,7 +28,7 @@
       ["c-skill", "Your skill in Tailoring has increased to 76."],
       ["c-loot", "You receive loot: <span class='c-white'>[Raw Brilliant Smallfish]</span>."],
       ["c-white", "Raiilla Silverine creates Bolt of Linen Cloth."] ] },
-    { name: "System", say: ["c-say", "Say:"], floats: ["<span class='c-money'>Sold:</span> <span class='c-white'>Linen Cloth</span> <span class='c-white'>x2</span> <span class='fc-dim'>· 7s each</span>"], lines: [
+    { name: "System", say: ["c-say", "Say:"], floats: ["<span class='c-money'>Sold:</span> <span class='c-white'>Linen Cloth</span> <span class='c-white'>x2</span> <span class='fc-dim'>· listed at 7s each</span>"], lines: [
       ["c-sys", "Aeris has come online."],
       ["c-sys", "A buyer has been found for your auction of <span class='c-item'>[Linen Cloth]</span>."],
       ["c-sys", "You have earned the achievement [Level 20]!"],
