@@ -130,8 +130,8 @@ async function videosPage(env) {
 ${v.images ? `<div class="imgs"><div><img src="/hq/card/${esc(v.id)}" alt="Market card"><a class="dl" href="/hq/card/${esc(v.id)}?download=1">Download card</a>${strongest.has(v.id) ? ` <span class="best">Today's strongest card: post this one</span>` : ""}</div>
 <div><img src="/hq/cover/${esc(v.id)}" alt="Cover" class="cov"><a class="dl" href="/hq/cover/${esc(v.id)}?download=1">Download cover</a></div></div>
 ${copyBox("Instagram card caption", v.card_caption)}` : ""}
-${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.youtube?.description)}${copyBox("Instagram caption", v.instagram?.caption)}
-<p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio).</p></section>`;
+${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.youtube?.description)}${copyBox("Instagram caption", v.instagram?.caption)}${v.tiktok?.caption ? copyBox("TikTok caption", v.tiktok.caption) + `<p class="dim">TikTok settings: ${esc(v.tiktok.settings)}</p>` : ""}
+<p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio). TikTok → spawnframe.dev/tt (bio).</p></section>`;
   }).join("") || `<p class="dim">No videos ready yet. They're made about 80 minutes before 9 AM, 1 PM and 7 PM ET; a slot is skipped when no story qualifies.</p>`;
   const status = (h) => h.status === "skipped" ? "skipped"
     : h.youtube_id || h.instagram_id ? "published"
