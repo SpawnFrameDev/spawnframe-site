@@ -17,8 +17,8 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 20 * 60; // was 3 h: a page must never look fresher than it is (2026-12-15)
-const TEMPLATE = "21"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "b3450300"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const TEMPLATE = "23"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "13543e7b"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "dcaf6eb5"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
 const EVENTS_V = "81d3d0d3"; // /events.js
@@ -297,14 +297,17 @@ function movers(d, house) {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// The coins are pictures, so each carries its letter as invisible text (2026-12-28): without it, search engines,
+// AI assistants, screen readers and copy-paste read "6 44" and can't tell gold and silver from silver and copper.
+const coin = (k) => `<i class="coin ${k}">${k}</i>`;
 function money(c) {
   c = Math.round(c);
   const neg = c < 0; c = Math.abs(c);
   const g = Math.floor(c / 10000), s = Math.floor((c % 10000) / 100), k = c % 100;
   const parts = [];
-  if (g) parts.push(`${g.toLocaleString("en-US")}<i class="coin g" title="gold"></i>`);
-  if (s && g < 100) parts.push(`${s}<i class="coin s" title="silver"></i>`);
-  if (!g && (k || !s)) parts.push(`${k}<i class="coin c" title="copper"></i>`);
+  if (g) parts.push(`${g.toLocaleString("en-US")}${coin("g")}`);
+  if (s && g < 100) parts.push(`${s}${coin("s")}`);
+  if (!g && (k || !s)) parts.push(`${k}${coin("c")}`);
   return `<span class="money">${neg ? "−" : ""}${parts.join(" ")}</span>`;
 }
 const num = (n) => (n >= 100 ? Math.round(n).toLocaleString("en-US") : n >= 10 ? n.toFixed(0) : n.toFixed(1));
@@ -398,6 +401,14 @@ function moverList(m) {
 
 const METHOD = `<details class="method"><summary>How these numbers work</summary><p><b>Where prices come from:</b> Blizzard publishes a snapshot of every WoW Forever auction house about once an hour; it's collected every 30 minutes and every house here is priced from it. Each house shows when its snapshot was collected. Where a player using the free <a href="/goldcraft/companion/">GoldCraft Companion</a> shared a newer scan of a house (auction house data only, nothing about anyone), that newer price is used. "Usually" is the median of the last 14 days of daily prices, built from Blizzard's hourly snapshots since 8 December 2026, and a price counts at most 1.6× that, so one lone overpriced listing can't make something look valuable. Items with fewer than 5 listed that nobody has been seen buying are left out. <b>Materials</b> is buying everything at today's price or from a vendor, whichever is cheaper. <b>Sells for</b> is after the auction house cut (5%, or 15% at the Neutral houses). <b>Sold a day</b> is measured from players' scans only, with at least 2 hours of data: in Blizzard's snapshots a listing that disappears could have sold, been cancelled or expired, so they aren't used to count sales. <b>Gold a day</b> assumes you sell a fifth of what the house sells a day, but never more than a recipe's cooldown lets one character make (Mooncloth once every 4 days, most transmutes once a day or two); the best craft in each profession on the overview leaves out crafts with a cooldown of a day or more; crafts with measured sales are listed first, then the rest by profit per craft. A guide to what's worth a look, not a promise: prices move.</p></details>`;
 
+// the guides, linked from every profession page (2026-12-28): they were only reachable through the menu
+const GUIDE_LINKS = `<section class="mk-guides"><h3>Before you buy materials</h3><ul>
+<li><a href="/goldcraft/guides/auction-house/">How the WoW Forever auction houses work</a>: cuts, deposits and which house to sell at</li>
+<li><a href="/goldcraft/guides/most-profitable-crafts/">Most profitable crafts right now</a>, across every profession</li>
+<li><a href="/goldcraft/guides/best-professions/">Best professions for making gold</a>, compared by what sells</li>
+<li><a href="/goldcraft/guides/how-to-make-gold/">How to make gold in WoW Forever</a>, from your first silver</li>
+</ul></section>`;
+
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
 
 function page({ title, description, canonical, h1, lead, body, now, prof, stale, failed, market, explicit, playersOnly, cta }) {
@@ -433,7 +444,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GoldCraftForever">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=cff77642">
+<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=f72ffaae">
 <link rel="stylesheet" href="/goldcraft/market.css?v=${CSS_V}">
 <link rel="stylesheet" href="/goldcraft/motion.css?v=${MOTION_V}">
 <script src="/motion.js?v=${MOTION_JS_V}" defer></script>
@@ -459,6 +470,7 @@ ${HEADER}
   ${stale ? `<p class="mk-stale" data-market-state="stale">The shared price service didn't answer just now, so these are the prices saved ${ago(Math.floor(Date.now() / 1000), stale)}. They'll refresh by themselves.</p>` : ""}${failed ? `<span hidden data-market-state="unavailable"></span>` : ""}
 </section>
 ${body}
+${prof ? GUIDE_LINKS : ""}
 ${METHOD}
 <div class="note mk-cta"><p>${cta ? `<strong>For your own character:</strong> ${esc(cta)} It's a free addon.` : `<strong>See this for your own characters, in game:</strong> what to craft with what you have, what to post where, and a daily plan. GoldCraftForever is free.`}</p>
 <div class="cta"><a class="btn gold" href="https://www.curseforge.com/wow/addons/goldcraftforever"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download free on CurseForge</a> <a class="btn ghost" href="/goldcraft/">Take the tour</a></div></div>
@@ -584,7 +596,7 @@ function professionPage(prof, d) {
     h1: gather ? `Making money with ${esc(prof)} in WoW Forever` : `Most profitable ${esc(prof)} recipes in WoW Forever`,
     lead: (gather
       ? `<p class="lede">Most ${esc(prof)} money is in selling ${esc(RAW[prof])} as they are. What each sells for at all three <b>${esc(d.market.label)}</b> auction houses after the cut, how many sell a day, and the gold a day selling a fifth of that would bring, from Blizzard's auction house snapshot and players' newer scans.${hasRecipes ? ` Its recipes follow.` : ""}</p>`
-      : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from Blizzard's auction house snapshot and players' newer scans. Ranked by profit per craft; where sales have been measured, the table also shows how many sell a day.</p>`)
+      : `<p class="lede">Every ${esc(prof)} recipe in WoW Forever, priced at all three <b>${esc(d.market.label)}</b> auction houses from Blizzard's auction house snapshot and players' newer scans. Crafts seen selling come first, ordered by gold a day; the rest follow by profit per craft. Prices are listings, so profit is an estimate.</p>`)
       + (() => {
         const a = any ? profAnswer(prof, d) : "";
         if (!a) return "";

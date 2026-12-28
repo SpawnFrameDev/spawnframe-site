@@ -35,7 +35,10 @@
 .market td.neg { color: var(--horde); }
 
 .market .money { white-space: nowrap; }
-.market .coin { display: inline-block; width: 0.85em; height: 0.85em; margin: 0 1px 0 2px; vertical-align: -0.08em; background: center / contain no-repeat; }
+.market .mk-guides ul { max-width: 760px; padding-left: 20px; color: var(--muted); }
+.market .mk-guides li { margin: 6px 0; }
+.market .coin { display: inline-block; width: 0.85em; height: 0.85em; margin: 0 1px 0 2px; vertical-align: -0.08em; background: center / contain no-repeat;
+  overflow: hidden; line-height: 1; color: transparent; /* its letter (g, s, c) is there for text readers and copy-paste */ }
 .market .coin.g { background-image: url(/goldcraft/art/coin_g.webp); }
 .market .coin.s { background-image: url(/goldcraft/art/coin_s.webp); }
 .market .coin.c { background-image: url(/goldcraft/art/coin_c.webp); }

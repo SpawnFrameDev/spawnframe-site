@@ -32,7 +32,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:site_name" content="SpawnFrame">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GoldCraftForever", "applicationCategory": "GameApplication", "applicationSubCategory": "World of Warcraft addon", "operatingSystem": "Windows, macOS (World of Warcraft: Forever)", "description": "A free economy addon for WoW Forever: auction house prices and sales a day at all three auction houses, crafting profit for every recipe, a daily plan, buy-up-to prices and a gold-goal planner.", "url": "https://spawnframe.dev/goldcraft/", "image": "https://spawnframe.dev/goldcraft/art/og.png", "downloadUrl": "https://www.curseforge.com/wow/addons/goldcraftforever", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "SpawnFrame", "url": "https://spawnframe.dev/"}}</script>
-<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=cff77642">
+<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=f72ffaae">
 <link rel="stylesheet" href="/goldcraft/motion.css?v=dcaf6eb5">
 <link rel="stylesheet" href="/goldcraft/demo.css?v=56c25f97">
 </head>
@@ -59,6 +59,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
       <a class="btn ghost big" href="#tour">Take the tour</a>
     </div>
     <p class="cta-sub">Also on <a href="https://addons.wago.io/addons/goldcraftforever">Wago</a> · or see <a class="link-arrow" href="/goldcraft/market/">what sells on WoW Forever today</a></p>
+    <p class="cta-sub">Want all three houses without visiting them? The free <a href="/goldcraft/companion/">Companion app for Windows</a> brings Blizzard's snapshot prices into your game.</p>
     <div class="trust"><span>Free</span><span>Version <span data-v="goldcraftforever">0.43.0</span></span><span>No other addons needed</span><span>6 languages</span><span>2,400+ recipes built in</span></div>
   </section>
 
@@ -100,9 +101,16 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
     <div class="house n"><b>Neutral</b><span>15% cut · Gadgetzan, Booty Bay, Everlook</span></div>
   </div>
 
+  <section id="professions-today">
+    <h2>What sells today, by profession</h2>
+    <p class="intro">Today's prices, estimated profit and sales seen at each auction house. No install needed.</p>
+    <p class="prof-links"><a href="/goldcraft/market/alchemy/">Alchemy</a> · <a href="/goldcraft/market/blacksmithing/">Blacksmithing</a> · <a href="/goldcraft/market/cooking/">Cooking</a> · <a href="/goldcraft/market/enchanting/">Enchanting</a> · <a href="/goldcraft/market/engineering/">Engineering</a> · <a href="/goldcraft/market/first-aid/">First Aid</a> · <a href="/goldcraft/market/fishing/">Fishing</a> · <a href="/goldcraft/market/herbalism/">Herbalism</a> · <a href="/goldcraft/market/leatherworking/">Leatherworking</a> · <a href="/goldcraft/market/mining/">Mining</a> · <a href="/goldcraft/market/skinning/">Skinning</a> · <a href="/goldcraft/market/tailoring/">Tailoring</a></p>
+    <p class="prof-links">New to making gold? <a href="/goldcraft/guides/how-to-make-gold/">Start with the guide</a>, or read <a href="/goldcraft/guides/auction-house/">how the auction houses work</a>.</p>
+  </section>
+
   <section id="features">
     <h2>What it does</h2>
-    <p class="intro">Every number comes from your own scans and your own play. When there isn't enough data yet, it says so instead of making something up.</p>
+    <p class="intro">On its own, every number comes from your own scans and your own play. The optional Companion adds Blizzard's snapshot prices and prices other players share. When there isn't enough data yet, it says so instead of making something up.</p>
     <div class="features">
       <div class="feature"><h3>A plan for your day</h3><p>What to buy, craft and post, in order, with the expected profit. Sized to your gold and to what the market will really take, and it ticks itself off as you go.</p></div>
       <div class="feature"><h3>What sells, not just what it costs</h3><p>Sales per day at each house, measured by comparing scans, on every tooltip and behind every recommendation.</p></div>
@@ -185,7 +193,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
     <h2>Good to know</h2>
     <ul class="good">
       <li>The game allows one full auction house scan every 15 minutes for your whole account. GoldCraftForever counts down and tells you when the next one is possible.</li>
-      <li>An addon can only read the auction house you're standing at. Friends sharing scans fills in the others.</li>
+      <li>An addon can only read the auction house you're standing at. The Companion, or friends sharing scans, fills in the others.</li>
       <li>It never buys, posts, cancels or crafts anything on its own. Every action is your click.</li>
       <li>Found something wrong? Settings › Support › Copy debug info, then leave a comment on CurseForge or email <a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a>.</li>
     </ul>
@@ -195,7 +203,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <!-- footer:start -->
 <footer class="foot"><div class="wrap">
   <div><a class="brand" href="/"><img src="/brand/logo-mark.svg?v=846f8ce9" alt="" width="28" height="28"><span>SpawnFrame</span></a><span class="tag">Where ideas take shape</span></div>
-  <nav aria-label="Footer"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="#" data-sf="cookie">Cookie choice</a><a href="/#support">Tip jar</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
+  <nav aria-label="Footer"><a href="/goldcraft/">GoldCraftForever</a><a href="/goldcraft/companion/">Companion</a><a href="/foreverchat/">ForeverChat</a><a href="/goldcraft/market/">Market</a><a href="/goldcraft/guides/">Guides</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="#" data-sf="cookie">Cookie choice</a><a href="/#support">Tip jar</a><a href="https://github.com/SpawnFrameDev">GitHub</a><a href="mailto:hello@spawnframe.dev">hello@spawnframe.dev</a></nav>
   <div class="legal">© 2026 SpawnFrame. GoldCraftForever, the GoldCraft Companion and ForeverChat are not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and its item names belong to Blizzard.</div>
 </div></footer>
 <!-- footer:end -->
