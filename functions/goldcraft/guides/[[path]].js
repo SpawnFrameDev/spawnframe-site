@@ -11,7 +11,7 @@ import {
   HOUSE_CLASS, SHARE, THIN, MARKET_JS_V, CSS_V, MOTION_V, MOTION_JS_V, EVENTS_V, CONSENT_V, CHROME_V,
 } from "../market/[[path]].js";
 
-const TEMPLATE = "6";
+const TEMPLATE = "7";
 const CACHE_SECONDS = 20 * 60;
 const GUIDES_CSS_V = "ceb29418"; // tools/stamp.py keeps this in step with goldcraft/guides.css
 const CF = "https://www.curseforge.com/wow/addons/goldcraftforever";
@@ -207,7 +207,7 @@ try { var c = localStorage.getItem('sf-consent'); if (c) gtag('consent', 'update
 <meta property="og:site_name" content="GoldCraftForever">
 <meta name="twitter:card" content="summary_large_image">
 ${(jsonld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n")}
-<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=cff77642">
+<link rel="stylesheet" href="/goldcraft/goldcraft.css?v=f72ffaae">
 <link rel="stylesheet" href="/goldcraft/market.css?v=${CSS_V}">
 <link rel="stylesheet" href="/goldcraft/guides.css?v=${GUIDES_CSS_V}">
 <link rel="stylesheet" href="/goldcraft/motion.css?v=${MOTION_V}">
