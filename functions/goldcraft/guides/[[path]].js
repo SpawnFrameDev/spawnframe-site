@@ -11,7 +11,7 @@ import {
   HOUSE_CLASS, SHARE, THIN, MARKET_JS_V, CSS_V, MOTION_V, MOTION_JS_V, EVENTS_V, CONSENT_V, CHROME_V,
 } from "../market/[[path]].js";
 
-const TEMPLATE = "7";
+const TEMPLATE = "8";
 const CACHE_SECONDS = 20 * 60;
 const GUIDES_CSS_V = "ceb29418"; // tools/stamp.py keeps this in step with goldcraft/guides.css
 const CF = "https://www.curseforge.com/wow/addons/goldcraftforever";

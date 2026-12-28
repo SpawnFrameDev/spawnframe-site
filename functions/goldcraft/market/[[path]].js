@@ -17,8 +17,8 @@ const CHROME_V = (() => { let h = 0; for (const c of HEADER + FOOTER) h = (h * 3
 const SUPABASE = "https://xdvellqxqjttokqttoss.supabase.co";
 const KEY = "sb_publishable_7c7qeppwded9w-zod4ex6Q_5Ds6L5t6"; // public key: it can only call public functions
 const CACHE_SECONDS = 20 * 60; // was 3 h: a page must never look fresher than it is (2026-12-15)
-const TEMPLATE = "22"; // bump when the page design changes, so cached pages are rebuilt at once
-const CSS_V = "8ca7c002"; // tools/stamp.py keeps this in step with goldcraft/market.css
+const TEMPLATE = "23"; // bump when the page design changes, so cached pages are rebuilt at once
+const CSS_V = "13543e7b"; // tools/stamp.py keeps this in step with goldcraft/market.css
 const MOTION_V = "dcaf6eb5"; // goldcraft/motion.css, kept in step by tools/stamp.py
 const MOTION_JS_V = "498f1042"; // /motion.js
 const EVENTS_V = "81d3d0d3"; // /events.js
@@ -297,9 +297,9 @@ function movers(d, house) {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// The coins are pictures, so each carries its letter as hidden text (2026-12-28): without it, search engines,
+// The coins are pictures, so each carries its letter as invisible text (2026-12-28): without it, search engines,
 // AI assistants, screen readers and copy-paste read "6 44" and can't tell gold and silver from silver and copper.
-const coin = (k) => `<span class="cu">${k}</span><i class="coin ${k}" aria-hidden="true"></i>`;
+const coin = (k) => `<i class="coin ${k}">${k}</i>`;
 function money(c) {
   c = Math.round(c);
   const neg = c < 0; c = Math.abs(c);
