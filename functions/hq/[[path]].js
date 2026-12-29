@@ -15,6 +15,8 @@
 //   GH_DISPATCH_TOKEN (optional, secret) fine-grained GitHub token, Actions: read and write on
 //                spawnframe-reports only. Turns on the "Refresh now" button.
 
+import { buildItems, applyChange, SERIES } from "../_lib/content.js";
+
 const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
 
@@ -207,6 +209,28 @@ ${cards}
 </main></body></html>`;
 }
 
+// The Content Manager (2026-12-29): every video as a small card, its full package one click away. hq-content.js draws it.
+async function contentData(env) {
+  const get = (k, d) => env.PRICES_KV.get(k, "json").then((v) => v || d);
+  const [ready, history, weekly, items, status] = await Promise.all([get("video:ready", []), get("video:history", []), get("video:weekly", []), get("content:items", {}), get("content:status", {})]);
+  return { ready, history, weekly, items, status };
+}
+
+export function contentPage(items, now, extra = {}) {
+  const json = JSON.stringify({ items, now, series: SERIES, ...extra }).replace(/</g, "\\u003c");
+  const opt = (o) => Object.entries(o).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Content Manager · SpawnFrame HQ</title>
+<link rel="stylesheet" href="/hq-content.css"></head><body><main id="app"><p style="margin:0 0 6px"><a href="/hq/">← HQ</a></p><h1>Content Manager</h1>
+<div id="tiles" role="group" aria-label="Videos by status"></div>
+<div class="bar" role="group" aria-label="View"><button type="button" data-v="queue">Publishing queue</button><button type="button" data-v="long">Long videos</button><button type="button" data-v="short">Shorts</button><button type="button" data-v="published">Published</button><button type="button" data-v="all">All</button></div>
+<details class="fold"><summary>Filter</summary><form id="filters"><label>Series<select name="series"><option value="">All series</option>${opt(SERIES)}</select></label>
+<label>Platform<select name="platform"><option value="">All platforms</option><option value="youtube">YouTube</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select></label>
+<label>Status there<select name="state" disabled><option value="">Any status</option><option value="unposted">Not posted</option><option value="scheduled">Scheduled</option><option value="published">Published</option><option value="unconfirmed">Not confirmed</option></select></label>
+<label>From<input type="date" name="from"></label><label>To<input type="date" name="to"></label><label>Search<input type="search" name="q" placeholder="Title or topic"></label><button type="button" data-clear>Clear</button></form></details>
+<p class="dim" id="count" role="status" style="margin:12px 0 0"></p><div id="list"></div></main>
+<dialog id="pkg" aria-labelledby="pt"></dialog><script type="application/json" id="hq-data">${json}</script><script src="/hq-content.js"></script></body></html>`;
+}
+
 export async function onRequest({ request, env, params }) {
   if (!(await signedIn(request, env))) return NOT_FOUND();
   const sub = (params.path || []).join("/");
@@ -224,6 +248,21 @@ export async function onRequest({ request, env, params }) {
   }
   if (request.method === "GET" && sub === "videos") {
     return new Response(await videosPage(env), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
+  }
+  if (request.method === "GET" && sub === "content" && env.PRICES_KV) {
+    const now = Math.floor(Date.now() / 1000);
+    return new Response(contentPage(buildItems(await contentData(env), now), now), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
+  }
+  if (request.method === "POST" && sub === "content/status" && env.PRICES_KV) {
+    // same rule as the refresh button: only this site's own page may post here
+    const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...HEADERS, "Content-Type": "application/json" } });
+    if (request.headers.get("Origin") !== url.origin || !(request.headers.get("Content-Type") || "").startsWith("application/json")) return NOT_FOUND();
+    let c; try { c = await request.json(); } catch { return json({ error: "Couldn't read that." }, 400); }
+    const data = await contentData(env), now = Math.floor(Date.now() / 1000);
+    const [next, error] = applyChange(data.status, buildItems(data, now), c || {});
+    if (error) return json({ error }, 400);
+    await env.PRICES_KV.put("content:status", JSON.stringify(next));
+    return json({ item: buildItems({ ...data, status: next }, now).find((i) => i.id === c.id) });
   }
   // no .png/.jpg on these addresses: _routes.json sends any path ending in an image extension to static files,
   // so it would never reach this function (and its sign-in check)
