@@ -10,6 +10,23 @@
 // between them]; day [median lowest, median quantity, sold that day, hours covered].
 // Shown to players for free; this is not a raw data feed (Blizzard API terms 2(i)).
 const RULESETS = ["Normal", "PvP", "RP", "RPPvP"];
+// Ready-made answers (2026-12-29): the price job also saves each ruleset's answer as it is sent
+// (api:{region}:{ruleset}, and api:{region}:day:{day}[:{ruleset}] for finished days), so a request that
+// isn't in this data centre's cache sends that text instead of unpacking the 2.1 MB latest:{region} and
+// building the answer, which was most of the work Cloudflare allows and failed ("exceeded resources") 19
+// times on Dec 28. Without a ready-made answer (before the job's first run), the old way still works.
+// Ready answers are also kept in this worker's memory for 2 minutes.
+const READY = new Map();
+async function ready(env, key) {
+  const m = READY.get(key);
+  if (m && Date.now() - m.at < 120000) return m.text;
+  const text = await env.PRICES_KV.get(key, "text");
+  if (text) READY.set(key, { at: Date.now(), text });
+  return text;
+}
+function readyResponse(text, maxAge) {
+  return new Response(text, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` } });
+}
 
 export async function onRequest({ request, params, env, waitUntil }) {
   const parts = (params.path || []).filter(Boolean);
@@ -56,6 +73,8 @@ export async function onRequest({ request, params, env, waitUntil }) {
     body.market = await env.PRICES_KV.get("market:status", "json");
   } else if (parts.length === 2 && /^(us|eu)$/.test(parts[0]) && /^(Normal|PvP|RP|RPPvP)\.json$/.test(parts[1])) {
     const region = parts[0], rs = parts[1].replace(".json", "");
+    const text = await ready(env, `api:${region}:${rs}`);
+    if (text) { const res = readyResponse(text, maxAge); waitUntil(cache.put(cacheKey, res.clone())); return res; }
     const l = await env.PRICES_KV.get(`latest:${region}`, "json");
     if (!l) return json({ error: "no data yet" }, 404, 60);
     body = { v: 1, region, ruleset: rs, t: l.t, houses: {} };
@@ -66,6 +85,8 @@ export async function onRequest({ request, params, env, waitUntil }) {
     }
   } else if (parts.length === 3 && /^(us|eu)$/.test(parts[0]) && parts[1] === "day" && /^\d{5}\.json$/.test(parts[2])) {
     const region = parts[0], day = parts[2].replace(".json", "");
+    const text = await ready(env, `api:${region}:day:${day}` + (rsParam && RULESETS.includes(rsParam) ? ":" + rsParam : ""));
+    if (text) { const res = readyResponse(text, 86400 * 7); waitUntil(cache.put(cacheKey, res.clone())); return res; }
     const d = await env.PRICES_KV.get(`day:${region}:${day}`, "json");
     if (!d) return json({ error: "no data for that day" }, 404, 600);
     const rs = rsParam;
