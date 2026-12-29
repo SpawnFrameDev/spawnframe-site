@@ -129,7 +129,21 @@ async function kvCopy(store, market) {
   if (!usable(x) && market === DEFAULT_MARKET) { try { x = await store.get("market", "json"); } catch (e) { x = null; } }
   return usable(x) ? x : null;
 }
+// Keep the loaded numbers in this worker's memory for 10 minutes (2026-12-29): a page that isn't in this
+// data centre's cache used to read and unpack the market's ~430 KB copy every time, which is most of the
+// work Cloudflare allows a request; on Dec 28 between 7 PM and 2 AM ET that ran over 50 times and the page
+// failed (503, "exceeded resources"). The 14 market pages and the guides share one copy per market. Pages
+// only read it (their sorts are on new lists), and the per-request fields are set again before each render.
+const MEMO = new Map();
+const MEMO_MS = 10 * 60 * 1000;
 async function load(origin, context, market) {
+  const m = MEMO.get(market.slug);
+  if (m && Date.now() - m.at < MEMO_MS) return m.d;
+  const d = await loadUncached(origin, context, market);
+  if (d) MEMO.set(market.slug, { at: Date.now(), d });
+  return d;
+}
+async function loadUncached(origin, context, market) {
   const dataKey = new Request(origin + "/__market_data?v=5&m=" + market.slug);
   const cache = caches.default;
   const env = (context && context.env) || {};
