@@ -15,6 +15,9 @@
 //   GH_DISPATCH_TOKEN (optional, secret) fine-grained GitHub token, Actions: read and write on
 //                spawnframe-reports only. Turns on the "Refresh now" button.
 
+import { buildItems, checkChange, fileName, SERIES } from "../_lib/content.js";
+import { PRACTICE_ID, practiceData, practiceFile, practiceFiles } from "../_lib/practice.js";
+
 const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
 
@@ -60,13 +63,15 @@ async function signedIn(request, env) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// one stored file. The practice video's files come from the code, never from storage
+const stored = (env, kind, id) => (id === PRACTICE_ID ? practiceFile(kind) : env.PRICES_KV.get(`video:${kind}:${id}`, "arrayBuffer"));
+
 async function imageFile(env, kind, id, download) {
   if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
-  const buf = await env.PRICES_KV.get(`video:${kind}:${id}`, "arrayBuffer");
+  const buf = await stored(env, kind, id);
   if (!buf) return NOT_FOUND();
-  const type = kind === "card" ? "image/png" : "image/jpeg";
-  const h = { ...HEADERS, "Content-Type": type };
-  if (download) h["Content-Disposition"] = `attachment; filename="SpawnFrame ${kind} ${id}.${kind === "card" ? "png" : "jpg"}"`;
+  const png = new Uint8Array(buf, 0, 1)[0] === 0x89, h = { ...HEADERS, "Content-Type": png ? "image/png" : "image/jpeg" };
+  if (download) h["Content-Disposition"] = `attachment; filename="${await saveName(env, id)}-${kind === "card" ? "card" : kind === "cover2" ? "thumbnail-2" : "thumbnail"}.${png ? "png" : "jpg"}"`;
   return new Response(buf, { headers: h });
 }
 
@@ -101,9 +106,9 @@ async function longVideo(env, id, info, request, download) {
 
 async function videoFile(env, id, request, download) {
   if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
-  const info = await env.PRICES_KV.get("video:parts:" + id, "json");
+  const info = id === PRACTICE_ID ? null : await env.PRICES_KV.get("video:parts:" + id, "json");
   if (info) return longVideo(env, id, info, request, download);
-  const buf = await env.PRICES_KV.get("video:file:" + id, "arrayBuffer");
+  const buf = await stored(env, "file", id);
   if (!buf) return NOT_FOUND();
   const size = buf.byteLength;
   const h = { ...HEADERS, "Content-Type": "video/mp4", "Accept-Ranges": "bytes" };
@@ -196,7 +201,7 @@ a{color:#00E5FF}.dim{color:#8A99B0;font-size:13px}.v{background:#0B1324;border:1
 .t{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;font-size:13px;width:100%}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid #233354;white-space:nowrap}th{color:#8A99B0}
 .warn{background:#2a1d08;border:1px solid #6b4a12;color:#FFD48A;border-radius:8px;padding:8px 10px;font-size:13px}.imgs{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}.imgs img{display:block;width:240px;border-radius:10px;margin-bottom:6px}.imgs img.cov{width:135px}.best{display:inline-block;color:#06121c;background:#FFB020;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;margin-top:6px}.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
 button{background:#131F38;color:#00E5FF;border:1px solid #233354;border-radius:6px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px}</style></head>
-<body><main><p><a href="/hq/">← HQ</a></p><h1>Ready to post</h1>
+<body><main><p><a href="/hq/">← HQ</a> · <a href="/hq/content">Try the new Content Manager</a></p><h1>Ready to post</h1>
 <p class="dim">Made from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts, Instagram Reels and TikTok, and paste the title and captions. Videos are kept for 7 days.</p>
 ${weekly.length ? `<h2 style="margin-top:24px">Weekly Market Watch</h2>${weekly.slice(0, 2).map((v) => weeklyCard(v, now)).join("")}<h2 style="margin-top:28px">Shorts</h2>` : ""}
 ${cards}
@@ -205,6 +210,41 @@ ${cards}
 <p class="dim">Skipped = no story passed the score and checks for that slot (no weak videos to fill a quota). Expired = not posted within 7 days; the file is gone. "Posted" is filled in once the analytics job finds the post by its Ref line.</p>
 <script>document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=b.closest(".cp").querySelector("textarea");navigator.clipboard.writeText(t.value).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)},()=>{t.select()})});</script>
 </main></body></html>`;
+}
+
+// The Content Manager (2026-12-29): every video as a small card, its full package one click away. hq-content.js draws it.
+// Changes are kept one key each, never rewritten. Two places keep them apart from the real records: any address other than
+// spawnframe.dev (Cloudflare's preview copies), and the practice page /hq/content?test=1 with its own made-up video.
+const practice = (url) => url.hostname !== "spawnframe.dev" || url.searchParams.get("test") === "1";
+const eventPrefix = (test) => (test ? "content-test:event:" : "content:event:");
+async function names(env, prefix, max = 6) {
+  const out = []; let cursor;
+  do { const r = await env.PRICES_KV.list({ prefix, cursor }); out.push(...r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor && --max > 0);
+  if (cursor) throw new Error("too many keys under " + prefix);   // never show a half-read history as the truth
+  return out;
+}
+async function contentData(env, test, now) {
+  const get = (k, d) => env.PRICES_KV.get(k, "json").then((v) => v || d), events = names(env, eventPrefix(test)).then((k) => k.map((x) => x.metadata).filter(Boolean));
+  if (test) return { ...practiceData(now, new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "America/New_York" })), events: await events, files: practiceFiles() };
+  const [ready, history, weekly, items, ev, files] = await Promise.all([get("video:ready", []), get("video:history", []), get("video:weekly", []), get("content:items", {}), events, names(env, "video:")]);
+  return { ready, history, weekly, items, events: ev, files: new Map(files.map((k) => [k.name, k.metadata?.sha256 || ""])) };
+}
+// "wow-forever-iron-strut-engineering" for a download, from the video's saved details
+async function saveName(env, id) { if (id === PRACTICE_ID) return id; const x = ((await env.PRICES_KV.get("content:items", "json")) || {})[id]; return fileName(x && x.file, id); }
+
+export function contentPage(items, now, extra = {}) {
+  const json = JSON.stringify({ items, now, series: SERIES, ...extra }).replace(/</g, "\\u003c");
+  const opt = (o) => Object.entries(o).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Content Manager · SpawnFrame HQ</title>
+<link rel="stylesheet" href="/hq-content.css"></head><body><main id="app"><p style="margin:0 0 6px"><a href="/hq/">← HQ</a></p><h1>Content Manager</h1>${extra.practice ? `<p class="warn">Practice page. Changes here are kept apart from the real records.</p>` : ""}
+<div id="tiles" role="group" aria-label="Videos by status"></div><div id="more" role="group" aria-label="Other statuses"></div>
+<div class="bar" role="group" aria-label="View"><button type="button" data-v="queue">Publishing queue</button><button type="button" data-v="long">Long videos</button><button type="button" data-v="short">Shorts</button><button type="button" data-v="published">Published</button><button type="button" data-v="all">All</button></div>
+<details class="fold"><summary>Filter</summary><form id="filters"><label>Series<select name="series"><option value="">All series</option>${opt(SERIES)}</select></label>
+<label>Platform<select name="platform"><option value="">All platforms</option><option value="youtube">YouTube</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select></label>
+<label>Status there<select name="state" disabled><option value="">Any status</option><option value="unposted">Not posted</option><option value="scheduled">Scheduled</option><option value="published">Posted</option><option value="nolink">Posted, link missing</option><option value="unconfirmed">Not confirmed</option></select></label>
+<label>From<input type="date" name="from"></label><label>To<input type="date" name="to"></label><label>Search<input type="search" name="q" placeholder="Title or topic"></label><button type="button" data-clear>Clear</button></form></details>
+<p class="dim" id="count" role="status" style="margin:12px 0 0"></p><div id="list"></div></main>
+<dialog id="pkg" aria-labelledby="pt"></dialog><script type="application/json" id="hq-data">${json}</script><script src="/hq-content.js"></script></body></html>`;
 }
 
 export async function onRequest({ request, env, params }) {
@@ -225,18 +265,38 @@ export async function onRequest({ request, env, params }) {
   if (request.method === "GET" && sub === "videos") {
     return new Response(await videosPage(env), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
   }
+  if (request.method === "GET" && sub === "content" && env.PRICES_KV) {
+    const now = Math.floor(Date.now() / 1000), test = practice(url);
+    return new Response(contentPage(buildItems(await contentData(env, test, now), now), now, test ? { practice: true } : {}), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
+  }
+  if (request.method === "POST" && sub === "content/status" && env.PRICES_KV) {
+    // same rule as the refresh button: only this site's own page may post here
+    const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...HEADERS, "Content-Type": "application/json" } });
+    if (request.headers.get("Origin") !== url.origin || !(request.headers.get("Content-Type") || "").startsWith("application/json")) return NOT_FOUND();
+    const text = await request.text(); let c;
+    if (text.length > 4000) return json({ error: "That change is too long." }, 413);
+    try { c = JSON.parse(text); } catch { return json({ error: "That change can't be read." }, 400); }
+    const test = practice(url), now = Date.now() / 1000, sec = Math.floor(now), data = await contentData(env, test, sec), items = buildItems(data, sec), one = (l) => l.find((i) => i.id === c?.id);
+    const done = data.events.some((e) => e.id === c?.id && c.change && e.n.endsWith("-" + c.change));
+    if (done) return json({ item: one(items) });   // the same save sent twice counts once
+    const r = checkChange(items, c, now);
+    if (r.conflict) return json({ error: "This video changed since you opened it, so nothing was saved. The latest is shown now: check it, then save again.", item: one(items) }, 409);
+    if (r.error) return json({ error: r.error }, 400);
+    try { await env.PRICES_KV.put(`${eventPrefix(test)}${r.event.id}:${r.event.n}`, "", { metadata: r.event }); } catch { return json({ error: "Not saved. Cloudflare didn't accept it: try again in a minute." }, 503); }
+    return json({ item: one(buildItems({ ...data, events: [...data.events, r.event] }, sec)) });
+  }
   // no .png/.jpg on these addresses: _routes.json sends any path ending in an image extension to static files,
   // so it would never reach this function (and its sign-in check)
-  const im = /^(card|cover)\/([\w-]+)$/.exec(sub);
+  const im = /^(card|cover2?)\/([\w-]+)$/.exec(sub);
   if (request.method === "GET" && im) return imageFile(env, im[1], im[2], url.searchParams.has("download"));
   const cm = /^captions\/([\w-]{6,80})$/.exec(sub);
   if (request.method === "GET" && cm && env.PRICES_KV) {
-    const t = await env.PRICES_KV.get("video:captions:" + cm[1]);
-    return t ? new Response(t, { headers: { ...HEADERS, "Content-Type": "application/x-subrip; charset=utf-8", "Content-Disposition": `attachment; filename="SpawnFrame captions ${cm[1]}.srt"` } }) : NOT_FOUND();
+    const t = await stored(env, "captions", cm[1]);
+    return t ? new Response(t, { headers: { ...HEADERS, "Content-Type": "application/x-subrip; charset=utf-8", "Content-Disposition": `attachment; filename="${await saveName(env, cm[1])}.srt"` } }) : NOT_FOUND();
   }
   const vm = /^video\/([\w-]+)\.mp4$/.exec(sub);
   if (request.method === "GET" && vm) {
-    return videoFile(env, vm[1], request, url.searchParams.has("download") ? `SpawnFrame ${vm[1]}.mp4` : "");
+    return videoFile(env, vm[1], request, url.searchParams.has("download") ? `${await saveName(env, vm[1])}.mp4` : "");
   }
   if (sub !== "" || request.method !== "GET") return NOT_FOUND();
 
@@ -251,5 +311,6 @@ export async function onRequest({ request, env, params }) {
   const button = env.GH_DISPATCH_TOKEN
     ? `<form method="post" action="/hq/refresh" style="margin:14px 0 0"><button style="background:#0B1324;color:#00E5FF;border:1px solid #233354;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer">Refresh now</button>${note ? ` <span style="color:#8A99B0;font-size:13px">${note}</span>` : ""}</form>`
     : "";
-  return new Response(page.replace("<!--refresh-->", button), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
+  const manager = `<p style="margin:14px 0 0"><a href="/hq/content" style="color:#00E5FF">Content Manager (trial)</a></p>`;
+  return new Response(page.replace("<!--refresh-->", manager + button), { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
 }
