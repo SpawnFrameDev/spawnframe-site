@@ -13,7 +13,7 @@ BASE = sys.argv[1].rstrip("/")
 OUT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/site_check")
 OUT.mkdir(parents=True, exist_ok=True)
 PAGES = ["/", "/goldcraft/", "/goldcraft/companion/", "/goldcraft/start/", "/goldcraft/market/",
-         "/goldcraft/market/alchemy/", "/goldcraft/market/herbalism/", "/foreverchat/", "/help/", "/privacy/", "/no-such-page/"]
+         "/goldcraft/market/alchemy/", "/market-watch/", "/goldcraft/market/herbalism/", "/foreverchat/", "/help/", "/privacy/", "/no-such-page/"]
 SIZES = {"desktop": (1366, 900), "phone": (390, 844)}
 AXE = next((p for p in [os.environ.get("AXE"), "node_modules/axe-core/axe.min.js", "/tmp/node_modules/axe-core/axe.min.js"] if p and os.path.exists(p)), None)
 
