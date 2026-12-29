@@ -101,10 +101,12 @@ async function videosPage(env) {
   const all = (env.PRICES_KV && (await env.PRICES_KV.get("video:ready", "json"))) || [];
   const history = (env.PRICES_KV && (await env.PRICES_KV.get("video:history", "json"))) || [];
   const byId = Object.fromEntries(history.map((h) => [h.id, h]));
-  const list = all.filter((v) => !(v.expires && v.expires < now));
-  const posted = (h, p) => h && h[p + "_id"]
+  const isPosted = (v) => ["youtube", "instagram", "tiktok"].some((p) => byId[v.id]?.[p + "_id"] || byId[v.id]?.[p + "_published"]);
+  const fresh = all.filter((v) => !(v.expires && v.expires < now));
+  const list = [...fresh.filter((v) => !isPosted(v)), ...fresh.filter(isPosted)];   // posted ones last, marked
+  const posted = (h, p) => h && (h[p + "_id"] || h[p + "_published"])
     ? `<b style="color:#3DDC97">posted</b>${h[p + "_published"] ? " " + esc(h[p + "_published"]) : ""}`
-    : `<span style="color:#FFB020">not posted yet</span>`;
+    : `<span style="color:#FFB020">${p === "tiktok" ? "not recorded" : "not posted yet"}</span>`;
   const slotName = { "9am": "9 AM", "1pm": "1 PM", "7pm": "7 PM" };
   const bestCard = {};
   for (const v of list) if (v.images) {
@@ -120,7 +122,7 @@ async function videosPage(env) {
       ? `<p class="warn">Prices are ${ago(age)} old. They may have moved since: check the <a href="https://spawnframe.dev/goldcraft/market/?market=${esc(v.market_slug || "")}">market page</a> before posting, or skip this one.</p>` : "";
     return `<section class="v"><h2>${esc(slotName[v.slot] || v.slot)} · ${esc(v.item)} <small>${esc(v.market)} · ${esc(v.category_label)} · ${v.score}/100 · ${v.format === "mystery" ? "mystery format" : "original format"}</small></h2>
 <p class="dim">Made ${esc(made)} ET from the ${esc(v.when)} snapshot (${ago(age)} old now). Ref ${esc(v.ref || v.id)}. Checks: figures ${esc(v.checks?.figures)}, layout ${esc(v.checks?.layout)}.</p>
-<p class="dim">YouTube: ${posted(h, "youtube")} · Instagram: ${posted(h, "instagram")}</p>${stale}
+<p class="dim">YouTube: ${posted(h, "youtube")} · Instagram: ${posted(h, "instagram")} · TikTok: ${posted(h, "tiktok")}</p>${isPosted(v) ? `<p class="warn"><b>Already posted.</b> Don't post this video again. Only use it for a platform that still says "not posted yet" or "not recorded", after checking that profile.</p>` : stale}
 <div class="row"><video src="/hq/video/${esc(v.id)}.mp4" controls playsinline preload="metadata"></video>
 <div class="info"><p><b>${esc(v.headline)}</b> ${esc(v.why)}.</p>
 <p class="dim">${esc(v.profession)}: ${esc((v.materials || []).join(" + "))} (${esc(v.material_cost)} a craft). Best house: Alliance → ${esc(v.best_house?.Alliance)}, Horde → ${esc(v.best_house?.Horde)}.</p>
@@ -134,7 +136,7 @@ ${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.
 <p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio). TikTok → spawnframe.dev/tt (bio).</p></section>`;
   }).join("") || `<p class="dim">No videos ready yet. They're made about 80 minutes before 9 AM, 1 PM and 7 PM ET; a slot is skipped when no story qualifies.</p>`;
   const status = (h) => h.status === "skipped" ? "skipped"
-    : h.youtube_id || h.instagram_id ? "published"
+    : h.youtube_id || h.instagram_id || h.tiktok_published ? "published"
     : h.made && now - h.made > 7 * 86400 ? "expired" : "ready";
   const recent = history.filter((h) => h.made && now - h.made < 14 * 86400).sort((x, y) => y.made - x.made).map((h) =>
     `<tr><td>${esc(h.date)}</td><td>${esc(slotName[h.slot] || h.slot)}</td><td>${esc(h.item || "–")}</td><td>${status(h)}</td>`
@@ -151,7 +153,7 @@ a{color:#00E5FF}.dim{color:#8A99B0;font-size:13px}.v{background:#0B1324;border:1
 .warn{background:#2a1d08;border:1px solid #6b4a12;color:#FFD48A;border-radius:8px;padding:8px 10px;font-size:13px}.imgs{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}.imgs img{display:block;width:240px;border-radius:10px;margin-bottom:6px}.imgs img.cov{width:135px}.best{display:inline-block;color:#06121c;background:#FFB020;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;margin-top:6px}.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
 button{background:#131F38;color:#00E5FF;border:1px solid #233354;border-radius:6px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px}</style></head>
 <body><main><p><a href="/hq/">← HQ</a></p><h1>Ready to post</h1>
-<p class="dim">Made automatically from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts and Instagram Reels, and paste the title and captions. Videos are kept for 7 days.</p>
+<p class="dim">Made automatically from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts, Instagram Reels and TikTok, and paste the title and captions. Videos are kept for 7 days.</p>
 ${cards}
 <h2 style="margin-top:28px">Last 14 days</h2>
 <div class="t"><table><tr><th>Date</th><th>Slot</th><th>Item</th><th>Status</th><th>YouTube</th><th>Instagram</th><th>Stories that qualified</th></tr>${recent}</table></div>
