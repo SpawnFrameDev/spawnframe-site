@@ -9,7 +9,7 @@
 // Settings (Cloudflare Pages > Settings > Variables):
 //   ACCESS_TEAM  the Zero Trust team name (the part before .cloudflareaccess.com)
 //   ACCESS_AUD   the Access application's "Application Audience (AUD) Tag"
-// /hq/videos lists the ready-to-post Shorts made by goldcraft-prices (video.yml, KV "video:ready"), and
+// /hq/videos lists the ready-to-post Shorts (KV "video:ready") and the weekly long video (KV "video:weekly"), and
 // /hq/video/<id>.mp4 serves each file (KV "video:file:<id>", kept 7 days). Same sign-in as the page.
 //
 //   GH_DISPATCH_TOKEN (optional, secret) fine-grained GitHub token, Actions: read and write on
@@ -70,8 +70,39 @@ async function imageFile(env, kind, id, download) {
   return new Response(buf, { headers: h });
 }
 
+// Long videos (the weekly Market Watch) are over KV's 25 MB a value, so they're stored in pieces:
+// "video:parts:<id>" = {size, chunk, parts}, then "video:part:<id>:0", ":1" and so on.
+async function longVideo(env, id, info, request, download) {
+  const h = { ...HEADERS, "Content-Type": "video/mp4", "Accept-Ranges": "bytes" }, size = info.size;
+  const part = (i, type) => env.PRICES_KV.get(`video:part:${id}:${i}`, type);
+  if (download) {
+    h["Content-Disposition"] = `attachment; filename="${download.replace(/[^\w .-]/g, "")}"`;
+    const { readable, writable } = new FixedLengthStream(size);
+    (async () => {
+      for (let i = 0; i < info.parts; i++) {
+        const st = await part(i, "stream");
+        if (!st) return writable.abort("missing piece");
+        await st.pipeTo(writable, { preventClose: true });
+      }
+      await writable.close();
+    })().catch(() => {});
+    return new Response(readable, { headers: h });
+  }
+  const m = /bytes=(\d*)-(\d*)/.exec(request.headers.get("Range") || "") || [0, "0", ""];
+  const start = m[1] ? +m[1] : Math.max(0, size - +m[2]);
+  if (!(start >= 0 && start < size)) return new Response(null, { status: 416, headers: { ...h, "Content-Range": `bytes */${size}` } });
+  // answer with at most 4 MB from one piece; the player asks again for the rest
+  const i = Math.floor(start / info.chunk), want = m[1] && m[2] ? +m[2] : size - 1;
+  const end = Math.min(want, size - 1, (i + 1) * info.chunk - 1, start + 4 * 1024 * 1024 - 1);
+  const buf = await part(i, "arrayBuffer");
+  if (!buf || end < start) return NOT_FOUND();
+  return new Response(buf.slice(start - i * info.chunk, end + 1 - i * info.chunk), { status: 206, headers: { ...h, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
+}
+
 async function videoFile(env, id, request, download) {
   if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
+  const info = await env.PRICES_KV.get("video:parts:" + id, "json");
+  if (info) return longVideo(env, id, info, request, download);
   const buf = await env.PRICES_KV.get("video:file:" + id, "arrayBuffer");
   if (!buf) return NOT_FOUND();
   const size = buf.byteLength;
@@ -91,6 +122,18 @@ function copyBox(label, text) {
   return `<div class="cp"><div class="cl">${esc(label)} <button type="button" data-copy>Copy</button></div><textarea readonly rows="${Math.min(8, String(text).split("\n").length + 2)}">${esc(text)}</textarea></div>`;
 }
 
+// The weekly Market Watch (KV "video:weekly", newest first): one long video with its thumbnail, titles, description and captions.
+function weeklyCard(v, now) {
+  const yt = v.youtube_id ? `<p class="warn"><b>Already posted.</b> <a href="https://www.youtube.com/watch?v=${esc(v.youtube_id)}">See it on YouTube</a>. Don't post it again.</p>`
+    : now - v.snapshot > 12 * 3600 ? `<p class="warn">Prices were last checked ${ago(now - v.snapshot)} ago. Ask Claude for a same-day check before posting.</p>` : "";
+  return `<section class="v"><h2>${esc(v.name)} <small>YouTube, long video · ${esc(v.length)}</small></h2>
+<p class="dim">Covers ${esc(v.covers)}. ${esc(v.market)}. Figures checked ${esc(v.checked)}.</p>${yt}
+<video class="wide" src="/hq/video/${esc(v.id)}.mp4" poster="/hq/cover/${esc(v.id)}" controls playsinline preload="metadata"></video>
+<p><a class="dl" href="/hq/video/${esc(v.id)}.mp4?download=1">Download video (${esc(v.mb)} MB)</a> <a class="dl" href="/hq/cover/${esc(v.id)}?download=1">Download thumbnail</a> <a class="dl" href="/hq/captions/${esc(v.id)}">Download captions</a></p>
+${(v.titles || []).map((t, i) => copyBox(i ? `Title, option ${i + 1}` : "Title", t)).join("")}${copyBox("Description", v.description)}
+${(v.notes || []).length ? `<ul class="dim">${v.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</section>`;
+}
+
 function ago(sec) {
   const m = Math.round(sec / 60);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -100,6 +143,7 @@ async function videosPage(env) {
   const now = Date.now() / 1000;
   const all = (env.PRICES_KV && (await env.PRICES_KV.get("video:ready", "json"))) || [];
   const history = (env.PRICES_KV && (await env.PRICES_KV.get("video:history", "json"))) || [];
+  const weekly = (env.PRICES_KV && (await env.PRICES_KV.get("video:weekly", "json"))) || [];
   const byId = Object.fromEntries(history.map((h) => [h.id, h]));
   const isPosted = (v) => ["youtube", "instagram", "tiktok"].some((p) => byId[v.id]?.[p + "_id"] || byId[v.id]?.[p + "_published"]);
   const fresh = all.filter((v) => !(v.expires && v.expires < now));
@@ -134,7 +178,7 @@ ${v.images ? `<div class="imgs"><div><img src="/hq/card/${esc(v.id)}" alt="Marke
 ${copyBox("Instagram card caption", v.card_caption)}` : ""}
 ${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.youtube?.description)}${copyBox("Instagram caption", v.instagram?.caption)}${v.tiktok?.caption ? copyBox("TikTok caption", v.tiktok.caption) + `<p class="dim">TikTok settings: ${esc(v.tiktok.settings)}</p>` : ""}
 <p class="dim">Links: YouTube → spawnframe.dev/yt (channel profile link). Instagram → spawnframe.dev/ig (bio). TikTok → spawnframe.dev/tt (bio).</p></section>`;
-  }).join("") || `<p class="dim">No videos ready yet. They're made about 80 minutes before 9 AM, 1 PM and 7 PM ET; a slot is skipped when no story qualifies.</p>`;
+  }).join("") || `<p class="dim">No Shorts ready right now.</p>`;
   const status = (h) => h.status === "skipped" ? "skipped"
     : h.youtube_id || h.instagram_id || h.tiktok_published ? "published"
     : h.made && now - h.made > 7 * 86400 ? "expired" : "ready";
@@ -147,13 +191,14 @@ ${copyBox("YouTube title", v.youtube?.title)}${copyBox("YouTube description", v.
 <style>body{margin:0;background:#060A12;color:#C5D1E0;font:15px/1.5 system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
 h1{color:#F4F7FB;font-size:24px;margin:0 0 4px}h2{color:#F4F7FB;font-size:18px;margin:0 0 6px}h2 small{color:#8A99B0;font-weight:500;font-size:14px}
 a{color:#00E5FF}.dim{color:#8A99B0;font-size:13px}.v{background:#0B1324;border:1px solid #233354;border-radius:14px;padding:16px;margin:18px 0}
-.row{display:flex;gap:16px;flex-wrap:wrap}video{width:240px;max-width:100%;border-radius:10px;background:#000}.info{flex:1;min-width:240px}
+.row{display:flex;gap:16px;flex-wrap:wrap}video{width:240px;max-width:100%;border-radius:10px;background:#000}video.wide{width:100%;max-width:720px;aspect-ratio:16/9;display:block}.v p .dl{margin-right:6px}.info{flex:1;min-width:240px}
 .dl{display:inline-block;background:#00E5FF;color:#06121c;font-weight:700;text-decoration:none;border-radius:8px;padding:9px 14px;margin-top:6px}
 .t{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;font-size:13px;width:100%}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid #233354;white-space:nowrap}th{color:#8A99B0}
 .warn{background:#2a1d08;border:1px solid #6b4a12;color:#FFD48A;border-radius:8px;padding:8px 10px;font-size:13px}.imgs{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}.imgs img{display:block;width:240px;border-radius:10px;margin-bottom:6px}.imgs img.cov{width:135px}.best{display:inline-block;color:#06121c;background:#FFB020;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;margin-top:6px}.cp{margin:10px 0}.cl{font-size:13px;color:#8A99B0;margin-bottom:4px}textarea{width:100%;box-sizing:border-box;background:#060A12;color:#F4F7FB;border:1px solid #233354;border-radius:8px;padding:8px;font:13px/1.45 system-ui;resize:vertical}
 button{background:#131F38;color:#00E5FF;border:1px solid #233354;border-radius:6px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:6px}</style></head>
 <body><main><p><a href="/hq/">← HQ</a></p><h1>Ready to post</h1>
-<p class="dim">Made automatically from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts, Instagram Reels and TikTok, and paste the title and captions. Videos are kept for 7 days.</p>
+<p class="dim">Made from WoW Forever market data. Review each one, then post it yourself: download the video, upload it to YouTube Shorts, Instagram Reels and TikTok, and paste the title and captions. Videos are kept for 7 days.</p>
+${weekly.length ? `<h2 style="margin-top:24px">Weekly Market Watch</h2>${weekly.slice(0, 2).map((v) => weeklyCard(v, now)).join("")}<h2 style="margin-top:28px">Shorts</h2>` : ""}
 ${cards}
 <h2 style="margin-top:28px">Last 14 days</h2>
 <div class="t"><table><tr><th>Date</th><th>Slot</th><th>Item</th><th>Status</th><th>YouTube</th><th>Instagram</th><th>Stories that qualified</th></tr>${recent}</table></div>
@@ -184,9 +229,14 @@ export async function onRequest({ request, env, params }) {
   // so it would never reach this function (and its sign-in check)
   const im = /^(card|cover)\/([\w-]+)$/.exec(sub);
   if (request.method === "GET" && im) return imageFile(env, im[1], im[2], url.searchParams.has("download"));
+  const cm = /^captions\/([\w-]{6,80})$/.exec(sub);
+  if (request.method === "GET" && cm && env.PRICES_KV) {
+    const t = await env.PRICES_KV.get("video:captions:" + cm[1]);
+    return t ? new Response(t, { headers: { ...HEADERS, "Content-Type": "application/x-subrip; charset=utf-8", "Content-Disposition": `attachment; filename="SpawnFrame captions ${cm[1]}.srt"` } }) : NOT_FOUND();
+  }
   const vm = /^video\/([\w-]+)\.mp4$/.exec(sub);
   if (request.method === "GET" && vm) {
-    return videoFile(env, vm[1], request, url.searchParams.has("download") ? `SpawnFrame Short ${vm[1]}.mp4` : "");
+    return videoFile(env, vm[1], request, url.searchParams.has("download") ? `SpawnFrame ${vm[1]}.mp4` : "");
   }
   if (sub !== "" || request.method !== "GET") return NOT_FOUND();
 
