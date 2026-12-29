@@ -12,17 +12,19 @@
   // still to post somewhere: this is what the checks protect
   const waiting = (i, now) => list(i).some((p) => p.state === "unposted" || (p.state === "scheduled" && p.when > now));
 
-  // Why a video can't be posted yet. Live prices: checked the same New York day. Facts: within 24 hours. Dated report: any time.
+  // Why a video can't be posted yet. The server lists what's missing, failed or of the wrong kind (i.blocks); the clock adds the rest.
+  // Live prices: checked the same New York day. Facts: within 24 hours. Dated report: any time.
   function checkProblems(i, now) {
-    if (!i.checks.length) return ["No check is recorded. Ask Claude for one before posting."];
-    return i.checks.map((c) => {
+    return [...i.blocks, ...i.checks.map((c) => {
       const n = CK[c.type];
+      if (!n) return "";
       if (!c.at) return `${n}: no check time is recorded.`;
       if (c.at > now + 300) return `${n}: the check time is in the future, so it can't be trusted.`;
       if (c.type === "live" && day(c.at) !== day(now)) return `Prices were last checked ${ago(now - c.at)} ago. They need a check today.`;
       if (c.type === "facts" && now - c.at > 86400) return `Facts were last checked ${ago(now - c.at)} ago. They need a new check.`;
       return "";
-    }).filter(Boolean);
+    }), ...(i.facts.some((f) => f.at > now + 300) ? ["Facts: a claim's check time is in the future, so it can't be trusted."] : []),
+    ...(i.checks.some((c) => c.type === "facts") && i.facts.some((f) => f.at && now - f.at > 86400) ? ["Facts: at least one claim was checked more than 24 hours ago."] : [])].filter(Boolean);
   }
   function bucket(i, now) {
     const s = list(i), pub = s.filter(posted).length, sure = s.filter((p) => p.state === "published").length;
@@ -31,8 +33,8 @@
     if (i.archived || !waiting(i, now)) return pub && !i.archived ? "partial" : "unknown";   // nothing left to post, but something isn't confirmed
     if (pub) return "partial";
     if (!i.files.video) return "gone";
+    if (checkProblems(i, now).length || i.incomplete) return "check";   // never ready, whatever was approved
     if (i.approval !== "approved") return "review";
-    if (checkProblems(i, now).length) return "check";
     if (s.every((p) => p.state === "scheduled")) return "scheduled";
     return "ready";
   }
@@ -41,8 +43,9 @@
     const w = [], names = (f) => Object.keys(PF).filter((p) => f(i.platforms[p])).map((p) => PF[p]).join(" and ");
     if (i.archived || bucket(i, now) === "done") return w;
     if (waiting(i, now)) {
-      if (i.approval === "changed") w.push("The video or its text changed after you approved it. It needs a new review.");
+      if (i.approval === "changed" && i.files.video) w.push("The video, thumbnails, captions or text changed after you approved it. It needs a new review.");
       else if (i.approval !== "approved") w.push(i.approval === "withdrawn" ? "You withdrew your approval." : "You haven't approved this version yet.");
+      if (i.incomplete) w.push(i.incomplete);
       w.push(...checkProblems(i, now));
       if (!i.files.video) w.push("The video file is no longer on HQ.");
     }
@@ -133,17 +136,17 @@ ${x.how === "found" ? `<p class="dim">Found by the stats job.</p><form class="re
     return `<header><div><p class="meta"><b class="b ${b}">${BUCKETS[b]}</b> Planned ${dayName(i.when, now)}, ${time(i.when)} ET · ${esc(SER[i.series])}</p><h2 id="pt">${esc(i.title)}</h2></div><button type="button" class="x" data-close aria-label="Close">×</button></header>
 ${warnings(i, now).map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
 <div class="top ${i.form}"><div class="media" data-media>${cover(i)}${i.files.video ? `<button type="button" data-play>Load preview${i.files.mb ? ` (${i.files.mb} MB)` : ""}</button>` : ""}</div>
-<div class="side">${!i.archived ? `<p class="ap"><span>${APPR[i.approval]}${i.approval === "approved" && i.approvedAt ? `, ${esc(full(i.approvedAt))}` : ""}</span>${i.approval === "approved" ? `<button type="button" class="plain" data-approve="0">Withdraw</button>` : i.files.video ? `<button type="button" class="go" data-approve="1">Approve this version</button>` : ""}<span class="msg" role="status" data-apmsg></span></p>` : ""}
+<div class="side">${!i.archived ? `<p class="ap"><span>${APPR[i.approval]}${i.approval === "approved" && i.approvedAt ? `, ${esc(full(i.approvedAt))}` : ""}</span>${i.approval === "approved" ? `<button type="button" class="plain" data-approve="0">Withdraw</button>` : i.files.video && !i.incomplete ? `<button type="button" class="go" data-approve="1">Approve this version</button>` : ""}<span class="msg" role="status" data-apmsg></span></p>` : ""}
 ${i.files.video ? `<p class="dls"><a class="go" href="${esc(i.files.video)}?download=1" download="${nm}.mp4">Download video</a>${i.files.covers.map((c, k) => `<a href="${esc(c)}?download=1" download="${nm}-thumbnail${k ? "-" + (k + 1) : ""}.jpg">Thumbnail${i.files.covers.length > 1 ? " " + (k + 1) : ""}</a>`).join("")}${i.files.captions ? `<a href="${esc(i.files.captions)}" download="${nm}.srt">Captions (SRT)</a>` : ""}</p>` : `<p class="dim">The files have expired. The record and links stay here.</p>`}
 <p class="k"><b>Topic</b> ${esc(i.topic)}</p>${i.also.length ? `<p class="k"><b>Also in</b> ${i.also.map((s) => esc(SER[s])).join(", ")}</p>` : ""}
-${i.checks.map((c) => `<p class="k"><b>${CK[c.type]} checked</b> ${c.at ? esc(full(c.at)) : "never"}${c.scope ? ` · ${esc(c.scope)}` : ""}</p>`).join("") || `<p class="k"><b>Checks</b> none recorded</p>`}
+${i.checks.map((c) => `<p class="k"><b>${esc(CK[c.type] || "Unknown check")}</b> ${c.result === "pass" ? "passed" : c.result === "fail" ? "FAILED" : "no result"}, ${c.at ? esc(full(c.at)) : "never"}${c.scope ? ` · ${esc(c.scope)}` : ""}</p>`).join("") || `<p class="k"><b>Checks</b> none recorded</p>`}
 ${i.sources.length ? `<p class="k"><b>Sources</b> ${i.sources.map(a).join("; ")}</p>` : ""}${i.ref ? `<p class="k"><b>Ref</b> ${esc(i.ref)}</p>` : ""}
 ${i.notes.length ? `<ul class="notes">${i.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div></div>
-${i.facts.length ? `<details class="mk"><summary>Facts and sources (${i.facts.length})</summary>${i.facts.map((x) => `<p class="k"><b>${esc(x.label)}</b> ${esc(x.claim)}<br><span class="dim">${[a(x.source), x.published && "published " + esc(x.published), x.checked && "checked " + esc(x.checked), esc(x.scope)].filter(Boolean).join(" · ")}</span></p>`).join("")}</details>` : ""}
+${i.facts.length ? `<details class="mk"><summary>Facts and sources (${i.facts.length})</summary>${i.facts.map((x) => `<p class="k"><b>${esc(x.label)}</b> ${esc(x.claim)}<br><span class="dim">${[a(x.source), x.published && "published " + esc(x.published), (x.result === "pass" ? "passed" : x.result === "fail" ? "FAILED" : "no result") + (x.at ? " " + esc(full(x.at)) : ""), esc(x.scope)].filter(Boolean).join(" · ")}</span></p>`).join("")}</details>` : ""}
 ${kin.length ? `<h3>${i.form === "long" ? "Shorts from this episode" : "Same episode"}</h3><div class="kin">${kin.map((k) => `<button type="button" data-open="${esc(k.id)}">${esc(k.title)} <span class="pfs">${chips(k, now)}</span></button>`).join("")}</div>` : ""}
 <div class="pboxes">${Object.keys(PF).filter((p) => i.form === "short" || i.platforms[p].state !== "na").map((p) => platformBox(i, p, now)).join("")}</div>
 ${t.endscreen || t.community ? `<section class="pbox">${t.endscreen ? `<p class="k"><b>End screen</b> ${esc(t.endscreen)}</p>` : ""}${box("Community post (optional)", t.community)}</section>` : ""}
-${m ? `<details class="mk"><summary>Market data${m.at ? ` (${esc(m.at)})` : ""}</summary><div class="t"><table><tr><th>House</th><th>Now</th><th>Usual</th><th>Against usual</th><th>Profit now</th><th>Profit at usual price</th><th>Counted sales a day</th><th>Listings</th></tr>${m.houses.map((x) => `<tr><td>${esc(x.house)}</td><td>${v(x.now)}</td><td>${v(x.usual)}</td><td>${x.vs == null ? na : (x.vs > 0 ? "+" : "") + x.vs + "%"}</td><td>${v(x.profitNow)}</td><td>${v(x.profitUsual)}</td><td>${x.sold == null ? na : "at least " + x.sold.toLocaleString("en-US")}</td><td>${x.listings == null ? na : x.listings.toLocaleString("en-US")}</td></tr>`).join("")}</table></div><p class="dim">${m.market ? esc(m.market) + ". " : ""}Materials: ${v(m.materials.join(" + "))}, ${v(m.cost)} a craft. Profit is potential: lowest listings, after the 5% cut and materials. Counted sales are a minimum for a typical day.</p></details>` : ""}
+${m ? `<details class="mk"><summary>Market data${m.at ? ` (${esc(m.at)})` : ""}</summary><div class="t"><table><tr><th>House</th><th>Now</th><th>Usual</th><th>Against usual</th><th>Profit now</th><th>Profit at usual price</th><th>Counted sales a day</th><th>Listings</th></tr>${m.houses.map((x) => `<tr><td>${esc(x.house)}</td><td>${v(x.now)}</td><td>${v(x.usual)}</td><td>${x.vs == null ? na : (x.vs > 0 ? "+" : "") + x.vs + "%"}</td><td>${v(x.profitNow)}</td><td>${v(x.profitUsual)}</td><td>${x.sold == null ? na : "at least " + x.sold.toLocaleString("en-US")}</td><td>${x.listings == null ? na : x.listings.toLocaleString("en-US")}</td></tr>`).join("")}</table></div><p class="dim">${m.market ? esc(m.market) + ". " : ""}Materials: ${v(m.materials.join(" + "))}, ${v(m.cost)} a craft. Profit is potential: lowest listings, after materials and that house's cut (5% at the Alliance and Horde houses, 15% at the neutral house). Deposits aren't included. Counted sales are a minimum for a typical day.</p></details>` : ""}
 ${i.log.length ? `<details class="mk"><summary>History (${i.log.length})</summary>${[...i.log].reverse().map((e) => `<p class="k dim">${esc(full(e.at))}: ${e.approve === true ? "approved" : e.approve === false ? "approval withdrawn" : `${PF[e.platform]} set to ${ST[e.state]}`}${e.minutes != null ? `, ${e.minutes} min` : ""}</p>`).join("")}</details>` : ""}`;
   }
   function fields(r) { const s = r.elements.state.value; $(".u", r).hidden = s !== "published"; $(".w", r).hidden = s !== "scheduled"; r.querySelectorAll(".p").forEach((x) => x.hidden = s !== "published" && s !== "nolink"); }

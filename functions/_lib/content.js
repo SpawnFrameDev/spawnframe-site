@@ -54,10 +54,47 @@ const safeUrl = (v) => { try { const u = new URL(v); return /^https?:$/.test(u.p
 const link = (x) => (x && typeof x === "object" ? { title: str(x.title, 200), url: safeUrl(x.url) } : { title: str(x, 200), url: null });
 export const fileName = (s, fallback) => (str(s, 90).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || fallback);
 const seconds = (s) => { const m = /^(\d+):(\d\d)$/.exec(s || ""); return m ? m[1] * 60 + +m[2] : null; };
-// a check is {type: "live" | "facts" | "dated", at, scope}. Anything without a usable time counts as not done
-const checks = (list) => (Array.isArray(list) ? list : []).filter((c) => c && ["live", "facts", "dated"].includes(c.type)).map((c) => ({ type: c.type, at: num(c.at), scope: str(c.scope, 200) }));
-// one version = the exact file and words. If either changes, an earlier approval no longer counts
-export function version(o) { let h = 5381; for (const c of JSON.stringify(o)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); }
+// a check is {type: "live" | "facts" | "dated", at, scope, result: "pass" | "fail"}. Nothing is dropped or assumed: an unknown type or
+// a missing result stays visible and blocks "ready"
+const checks = (list) => (Array.isArray(list) ? list : []).map((c) => ({ type: str(c?.type, 20), at: num(c?.at), scope: str(c?.scope, 200), result: str(c?.result, 20) }));
+const LABELS = ["Confirmed", "Seen in game", "Reported", "Our view"];
+// Which checks a video must have. Prices on screen need a price check, and series about the game need a facts check.
+// "dated" (a report about a past week) only stands in for live prices in the weekly episode and its clips
+export function needs(i) {
+  const recap = i.series === "weekly" || i.origin === "clip", price = recap ? ["live", "dated"] : ["live"], out = [];
+  if (i.market || ["weekly", "daily"].includes(i.series)) out.push(price);
+  if (i.facts.length || ["hotfix", "academy", "class", "coming"].includes(i.series)) out.push(["facts"]);
+  return out.length ? out : [["live", "facts"]];   // gold lessons and myths: at least one of the two
+}
+// Everything about the checks that doesn't depend on the clock. The page adds the time rules
+function blocks(i) {
+  const N = { live: "Prices", facts: "Facts", dated: "Dated report" }, out = [];
+  if (!i.checks.length) out.push("No check is recorded. Ask Claude for one before posting.");
+  for (const c of i.checks) {
+    if (!N[c.type]) out.push(`A check has an unknown type${c.type ? ` ("${c.type}")` : ""}, so it doesn't count.`);
+    else if (c.result === "fail") out.push(`${N[c.type]}: the check failed. Don't post this version.`);
+    else if (c.result !== "pass") out.push(`${N[c.type]}: no passing result is recorded.`);
+    else if (!c.scope) out.push(`${N[c.type]}: it isn't recorded what was checked.`);
+  }
+  if (i.checks.length) for (const any of needs(i)) if (!i.checks.some((c) => any.includes(c.type))) out.push(`This video needs a ${any.map((t) => ({ live: "price", facts: "facts", dated: "dated report" })[t]).join(" or ")} check, and none is recorded.`);
+  if (i.checks.some((c) => c.type === "facts") && !i.facts.length) out.push("Facts: no claims are listed, so there's nothing to show what was checked.");
+  for (const f of i.facts) {
+    const t = `"${f.claim || "Unnamed claim"}"`;
+    if (f.result === "fail") out.push(`Failed fact: ${t}. Remove or reword it.`);
+    else if (f.result !== "pass") out.push(`No passing result for ${t}.`);
+    else if (!f.claim || !LABELS.includes(f.label) || !f.scope || !f.at) out.push(`The record for ${t} is incomplete.`);
+    else if (["Confirmed", "Reported"].includes(f.label) && !f.source.url) out.push(`No source link for ${t}.`);
+  }
+  return out;
+}
+// one version = everything that will be posted, and the exact files. If any of it changes, an earlier approval no longer counts.
+// Check times and results aren't part of it: repeating a check on the day must not cancel an approval
+export function version(o) {
+  const t = JSON.stringify(o); let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
 
 const FOUND = {   // posts the stats job matched to a video by its Ref line
   youtube: (h) => h.youtube_id && { id: h.youtube_id, url: `https://www.youtube.com/watch?v=${h.youtube_id}`, at: h.youtube_published },
@@ -76,15 +113,26 @@ function platforms(h, evs, x, unsure, only) {
   }));
 }
 
-// files: a Set of the KV names that exist right now ("video:file:<id>"...), or null when that wasn't read
+// files: the KV names that exist right now ("video:file:<id>"...) with the fingerprint each was uploaded with (a Map), or null when not read
 export function buildItems({ ready = [], history = [], weekly = [], items = {}, events = [], files = null }, now) {
   const out = [], pack = Object.fromEntries(ready.map((r) => [r.id, r])), by = {};
   for (const e of [...events].sort((a, b) => (a.n < b.n ? -1 : 1))) (by[e.id] ||= []).push(e);
   const has = (kind, id, guess) => (files ? files.has(`video:${kind}:${id}`) : guess);
-  const base = (id, x, ver, evs) => {
+  // the files' fingerprints. A file uploaded without one can't be told apart from another version, so it can't be approved
+  const media = (id) => (files ? [...files].filter(([k]) => { const p = k.split(":"); return p[2] === id && ["file", "parts", "part", "cover", "cover2", "captions"].includes(p[1]); }).map(([k, v]) => [k, v || ""]).sort((a, b) => (a[0] < b[0] ? -1 : 1)) : []);
+  const finish = (i, evs) => {
+    const m = i.archived ? [] : media(i.id), t = i.text;
+    i.version = version([m, i.title, t, i.files.name, i.form, i.series, i.also, i.topic, i.origin, i.episode, i.playlist, i.related, i.notes, i.market, i.sources, i.facts.map((f) => [f.claim, f.label, f.source, f.scope])]);
+    i.blocks = i.archived ? [] : blocks(i);
+    const gaps = [!m.length || m.some(([, v]) => !v) ? "files" : "", !t || !(t.titles || []).length || !t.description ? "YouTube text" : "", i.form === "short" && !(t && t.instagram) ? "Instagram caption" : "", i.form === "short" && !(t && t.tiktok) ? "TikTok caption" : "", !i.known ? "details" : ""].filter(Boolean);
+    i.incomplete = !i.archived && i.files.video && gaps.length ? `The package isn't complete (${gaps.join(", ")}). Ask Claude to upload it again.` : "";
+    delete i.known;
     const ap = evs.filter((e) => e.approve !== undefined).at(-1);
-    return { version: ver, approval: !ap ? "none" : !ap.approve ? "withdrawn" : ap.version === ver ? "approved" : "changed", approvedAt: ap && ap.approve ? ap.at : null,
-      also: (x.also || []).filter((s) => SERIES[s]), facts: (Array.isArray(x.facts) ? x.facts : []).slice(0, 40).map((f) => ({ claim: str(f.claim, 300), label: str(f.label, 30), source: link(f.source), published: str(f.published, 40), checked: str(f.checked, 40), scope: str(f.scope, 200) })),
+    i.approval = !ap ? "none" : !ap.approve ? "withdrawn" : ap.version === i.version ? "approved" : "changed"; i.approvedAt = ap && ap.approve ? ap.at : null;
+    return i;
+  };
+  const base = (id, x, evs) => {
+    return { known: !!SERIES[x.series], also: (x.also || []).filter((s) => SERIES[s]), facts: (Array.isArray(x.facts) ? x.facts : []).slice(0, 60).map((f) => f || {}).map((f) => ({ claim: str(f.claim, 300), label: str(f.label, 30), source: link(f.source), published: str(f.published, 40), at: num(f.at), result: str(f.result, 20), scope: str(f.scope, 200) })),
       sources: (Array.isArray(x.sources) ? x.sources : []).map(link), related: x.related ? link(x.related) : null, views: num(x.views), viewsAt: str(x.viewsAt, 40),
       log: evs.slice(-30).map((e) => ({ at: e.at, platform: e.platform || null, state: e.state || null, approve: e.approve, url: e.url || null, minutes: num(e.minutes) })), rev: evs.length };
   };
@@ -92,14 +140,14 @@ export function buildItems({ ready = [], history = [], weekly = [], items = {}, 
   for (const w of weekly) {
     if (!ID.test(w.id || "")) continue;
     const x = items[w.id] || {}, evs = by[w.id] || [], file = has("parts", w.id, !(num(w.snapshot) && w.snapshot + 20 * 86400 < now)) || has("file", w.id, false), titles = (w.titles || []).map((t) => str(t, 200)).filter(Boolean);
-    out.push({
+    out.push(finish({
       id: w.id, ref: null, form: "long", series: "weekly", topic: str(x.topic, 200), origin: "original", title: titles[0] || str(w.name, 200), name: str(w.name, 200), seconds: seconds(w.length),
-      when: num(x.when) || num(w.snapshot), checks: x.checks ? checks(x.checks) : checks([{ type: "live", at: w.snapshot, scope: str(w.market, 200) }]), archived: false,
+      when: num(x.when) || num(w.snapshot), checks: checks(x.checks), archived: false,
       files: { video: file ? `/hq/video/${w.id}.mp4` : null, covers: covers(w.id, true), captions: has("captions", w.id, true) ? `/hq/captions/${w.id}` : null, mb: num(w.mb), name: fileName(x.file || w.name, w.id) },
       text: { titles, description: str(w.description), tags: x.tags || [], pinned: str(x.pinned), community: str(x.community), endscreen: str(x.endscreen, 500) },
       playlist: str(x.playlist, 200) || SERIES.weekly, notes: (w.notes || []).map((n) => str(n, 300)), market: null, episode: w.id,
-      ...base(w.id, x, version([w.snapshot, titles, w.description]), evs), platforms: platforms(w, evs, x, false, "youtube"),
-    });
+      ...base(w.id, x, evs), platforms: platforms(w, evs, x, false, "youtube"),
+    }, evs));
   }
   for (const h of history) {
     if (h.status === "skipped" || !ID.test(h.id || "")) continue;
@@ -107,18 +155,19 @@ export function buildItems({ ready = [], history = [], weekly = [], items = {}, 
     const live = !!pack[h.id] && !archived, file = live && has("file", h.id, !(num(r.expires) && r.expires < now)), pl = platforms(h, evs, x, archived);
     if (archived && PLATFORMS.every((p) => !["published", "nolink"].includes(pl[p].state))) continue;   // made, never posted, no longer wanted
     const titles = [r.youtube?.title, ...(x.titles || [])].map((t) => str(t, 200)).filter((t, i, a) => t && a.indexOf(t) === i), t = (v) => str(v) || "";
-    out.push({
+    const item = {
       id: h.id, ref: str(h.ref, 60) || null, form: "short", series, topic: str(x.topic, 200) || str(h.item, 200), origin: ["original", "clip", "remake"].includes(x.origin) ? x.origin : h.template === "weekly-clip" ? "clip" : "original",
       title: str(x.title, 200) || titles[0] || str(h.hook, 200) || str(h.item, 200), name: str(h.item, 200), seconds: num(h.duration_s), when: num(x.when) || etTime(h.date, SLOT[h.slot] ?? 12), archived,
-      checks: x.checks ? checks(x.checks) : checks([{ type: "live", at: h.snapshot || r.snapshot, scope: str(h.market, 100) }]),
+      checks: checks(x.checks),
       files: { video: file ? `/hq/video/${h.id}.mp4` : null, covers: live ? covers(h.id, file) : [], captions: live && has("captions", h.id, false) ? `/hq/captions/${h.id}` : null, mb: num(r.bytes) ? Math.round(r.bytes / 1e6) : null, name: fileName(x.file, h.id) },
       text: live ? { titles, description: t(r.youtube?.description), instagram: t(r.instagram?.caption), tiktok: t(r.tiktok?.caption), tiktokSettings: t(r.tiktok?.settings), tags: x.tags || [], pinned: str(x.pinned) } : null,
       playlist: str(x.playlist, 200) || SERIES[series], notes: (r.risks || []).map((n) => str(n, 300)),
       market: live && r.houses && Object.keys(r.houses).length ? { at: str(r.when, 60), market: str(r.market, 60), materials: (r.materials || []).map((m) => str(m, 100)), cost: str(r.material_cost, 100),
         houses: Object.entries(r.houses).map(([house, m]) => ({ house: str(house, 40), now: str(m.now, 30), usual: str(m.usual, 30), vs: num(m.vs_usual), profitNow: str(m.profit_now, 30), profitUsual: str(m.profit_usual, 30), sold: num(m.sold_a_day_at_least), listings: num(m.listings) })) } : null,
-      episode: str(x.episode, 80) || null, ...base(h.id, x, version([h.made, r.youtube, r.instagram, r.tiktok]), evs), platforms: pl,
-    });
-    if (!out.at(-1).related && r.episode) out.at(-1).related = link({ title: r.episode.name, url: `https://www.youtube.com/watch?v=${r.episode.youtube_id}` });
+      episode: str(x.episode, 80) || null, ...base(h.id, x, evs), platforms: pl,
+    };
+    if (!item.related && r.episode) item.related = link({ title: r.episode.name, url: `https://www.youtube.com/watch?v=${r.episode.youtube_id}` });
+    out.push(finish(item, evs));
   }
   return out.sort((a, b) => a.when - b.when);
 }
@@ -134,6 +183,7 @@ export function checkChange(items, c, now) {
   if (c.approve !== undefined) {
     if (typeof c.approve !== "boolean") return { error: "That change can't be read." };
     if (c.version !== it.version) return { conflict: true };
+    if (c.approve && it.incomplete) return { error: it.incomplete };
     return { event: { ...e, approve: c.approve, version: it.version } };
   }
   if (!PLATFORMS.includes(c.platform) || !STATES.includes(c.state)) return { error: "Unknown platform or status." };

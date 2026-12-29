@@ -16,6 +16,7 @@
 //                spawnframe-reports only. Turns on the "Refresh now" button.
 
 import { buildItems, checkChange, fileName, SERIES } from "../_lib/content.js";
+import { PRACTICE_ID, practiceData, practiceFile, practiceFiles } from "../_lib/practice.js";
 
 const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
@@ -62,9 +63,12 @@ async function signedIn(request, env) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// one stored file. The practice video's files come from the code, never from storage
+const stored = (env, kind, id) => (id === PRACTICE_ID ? practiceFile(kind) : env.PRICES_KV.get(`video:${kind}:${id}`, "arrayBuffer"));
+
 async function imageFile(env, kind, id, download) {
   if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
-  const buf = await env.PRICES_KV.get(`video:${kind}:${id}`, "arrayBuffer");
+  const buf = await stored(env, kind, id);
   if (!buf) return NOT_FOUND();
   const png = new Uint8Array(buf, 0, 1)[0] === 0x89, h = { ...HEADERS, "Content-Type": png ? "image/png" : "image/jpeg" };
   if (download) h["Content-Disposition"] = `attachment; filename="${await saveName(env, id)}-${kind === "card" ? "card" : kind === "cover2" ? "thumbnail-2" : "thumbnail"}.${png ? "png" : "jpg"}"`;
@@ -102,9 +106,9 @@ async function longVideo(env, id, info, request, download) {
 
 async function videoFile(env, id, request, download) {
   if (!/^[\w-]{6,80}$/.test(id) || !env.PRICES_KV) return NOT_FOUND();
-  const info = await env.PRICES_KV.get("video:parts:" + id, "json");
+  const info = id === PRACTICE_ID ? null : await env.PRICES_KV.get("video:parts:" + id, "json");
   if (info) return longVideo(env, id, info, request, download);
-  const buf = await env.PRICES_KV.get("video:file:" + id, "arrayBuffer");
+  const buf = await stored(env, "file", id);
   if (!buf) return NOT_FOUND();
   const size = buf.byteLength;
   const h = { ...HEADERS, "Content-Type": "video/mp4", "Accept-Ranges": "bytes" };
@@ -221,13 +225,12 @@ async function names(env, prefix, max = 6) {
 }
 async function contentData(env, test, now) {
   const get = (k, d) => env.PRICES_KV.get(k, "json").then((v) => v || d), events = names(env, eventPrefix(test)).then((k) => k.map((x) => x.metadata).filter(Boolean));
-  if (test) return { history: [{ id: "practice-video", ref: "PRACTICE", status: "ready", category: "animated", date: new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "America/New_York" }), slot: "7pm", item: "Practice video", market: "US Normal", made: 1, snapshot: now - 600 }],
-    ready: [{ id: "practice-video", youtube: { title: "Practice video: nothing here is real", description: "Practice text" }, instagram: { caption: "Practice text" }, tiktok: { caption: "Practice text" } }], weekly: [], items: {}, events: await events, files: new Set(["video:file:practice-video"]) };
+  if (test) return { ...practiceData(now, new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "America/New_York" })), events: await events, files: practiceFiles() };
   const [ready, history, weekly, items, ev, files] = await Promise.all([get("video:ready", []), get("video:history", []), get("video:weekly", []), get("content:items", {}), events, names(env, "video:")]);
-  return { ready, history, weekly, items, events: ev, files: new Set(files.map((k) => k.name)) };
+  return { ready, history, weekly, items, events: ev, files: new Map(files.map((k) => [k.name, k.metadata?.sha256 || ""])) };
 }
 // "wow-forever-iron-strut-engineering" for a download, from the video's saved details
-async function saveName(env, id) { const x = ((await env.PRICES_KV.get("content:items", "json")) || {})[id]; return fileName(x && x.file, id); }
+async function saveName(env, id) { if (id === PRACTICE_ID) return id; const x = ((await env.PRICES_KV.get("content:items", "json")) || {})[id]; return fileName(x && x.file, id); }
 
 export function contentPage(items, now, extra = {}) {
   const json = JSON.stringify({ items, now, series: SERIES, ...extra }).replace(/</g, "\\u003c");
@@ -288,7 +291,7 @@ export async function onRequest({ request, env, params }) {
   if (request.method === "GET" && im) return imageFile(env, im[1], im[2], url.searchParams.has("download"));
   const cm = /^captions\/([\w-]{6,80})$/.exec(sub);
   if (request.method === "GET" && cm && env.PRICES_KV) {
-    const t = await env.PRICES_KV.get("video:captions:" + cm[1]);
+    const t = await stored(env, "captions", cm[1]);
     return t ? new Response(t, { headers: { ...HEADERS, "Content-Type": "application/x-subrip; charset=utf-8", "Content-Disposition": `attachment; filename="${await saveName(env, cm[1])}.srt"` } }) : NOT_FOUND();
   }
   const vm = /^video\/([\w-]+)\.mp4$/.exec(sub);
