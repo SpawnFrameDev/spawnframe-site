@@ -1,8 +1,8 @@
 // Short addresses for videos and posts (2026-12-20): spawnframe.dev/yt, /ig, /tt, /r, /dc, optionally followed by a
-// profession (/yt/cooking) or gcf / companion. They redirect with UTM tags so visits from each channel show up in
+// profession (/yt/cooking), gcf / companion, or watch (the weekly Market Watch). They redirect with UTM tags so visits from each channel show up in
 // analytics: links in YouTube Shorts descriptions and comments aren't clickable, so a short typed address on the
 // video's end card (and the channel's profile link) is how a viewer gets here.
-const PLACES = { "": "/goldcraft/market/", gcf: "/goldcraft/", companion: "/goldcraft/companion/" };
+const PLACES = { "": "/goldcraft/market/", gcf: "/goldcraft/", companion: "/goldcraft/companion/", watch: "/market-watch/" };
 export const go = (source, medium) => ({ request, params }) => {
   const url = new URL(request.url);
   const where = ((params.path || [])[0] || "").toLowerCase();
