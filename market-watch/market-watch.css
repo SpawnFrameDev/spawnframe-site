@@ -2,7 +2,7 @@
 .mw .mw-lead { font-size: 19px; color: var(--text); }
 .mw-v { display: block; position: relative; margin: 18px 0; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.14); }
 .mw-v img, .mw-c, .mw-l img { display: block; width: 100%; height: auto; }
-.mw-play { position: absolute; left: 14px; bottom: 14px; background: #0b1324; color: #fff; font-weight: 700; padding: 10px 16px; border-radius: 8px; }
+.mw-play { display: block; background: #0b1324; color: #fff; font-weight: 700; padding: 13px 16px; }
 .mw-c { border-radius: 10px; margin: 16px 0 6px; }
 .mw-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 18px 0; }
 .mw-k div { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 14px 16px; }

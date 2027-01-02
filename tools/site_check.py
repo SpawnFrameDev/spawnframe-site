@@ -38,7 +38,7 @@ with sync_playwright() as p:
             pg.screenshot(path=str(shot), full_page=True)
             a11y = []
             if AXE:
-                pg.add_script_tag(path=AXE)
+                pg.evaluate(pathlib.Path(AXE).read_text("utf-8"))   # a script tag would be refused by the site's own security header
                 res = pg.evaluate("async () => (await axe.run(document, {resultTypes: ['violations']})).violations"
                                   ".filter(v => v.impact === 'serious' || v.impact === 'critical')"
                                   ".map(v => v.id + ' (' + v.nodes.length + '): ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | '))")
