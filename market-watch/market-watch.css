@@ -1,0 +1,21 @@
+/* Weekly Market Watch pages (made by tools/market_watch.py) */
+.mw .mw-lead { font-size: 19px; color: var(--text); }
+.mw-v { display: block; position: relative; margin: 18px 0; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.14); }
+.mw-v img, .mw-c, .mw-l img { display: block; width: 100%; height: auto; }
+.mw-play { display: block; background: #0b1324; color: #fff; font-weight: 700; padding: 13px 16px; }
+.mw-c { border-radius: 10px; margin: 16px 0 6px; }
+.mw-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 18px 0; }
+.mw-k div { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 14px 16px; }
+.mw-k dt { color: var(--muted); font-size: 14px; }
+.mw-k dd { margin: 4px 0 0; color: var(--gold-bright); font-size: 21px; font-weight: 700; }
+.mw-t { overflow-x: auto; margin: 12px 0; }
+.mw-t th, .mw-t td { text-align: left; padding: 8px 12px 8px 0; white-space: nowrap; }
+.mw-t th[scope=row] { white-space: normal; min-width: 110px; }
+.mw-l { list-style: none; padding: 0; margin: 0; display: grid; gap: 28px; }
+.mw-l a { display: block; text-decoration: none; }
+.mw-l img { border-radius: 10px; margin-bottom: 12px; }
+.mw-l .mw-d { display: block; color: var(--muted); font-size: 14px; }
+.mw-l b { font-size: 21px; color: var(--gold-bright); }
+.mw-old { border-left: 3px solid var(--gold-bright); padding: 6px 0 6px 14px; color: var(--muted); }
+.mw-cta, .market .mw-cta { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 16px 18px; margin: 30px 0; }
+.mw-cta p { margin: 0 0 12px; } .mw-cta p:last-child { margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }

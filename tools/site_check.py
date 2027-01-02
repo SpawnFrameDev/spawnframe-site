@@ -13,7 +13,7 @@ BASE = sys.argv[1].rstrip("/")
 OUT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/site_check")
 OUT.mkdir(parents=True, exist_ok=True)
 PAGES = ["/", "/goldcraft/", "/goldcraft/companion/", "/goldcraft/start/", "/goldcraft/market/",
-         "/goldcraft/market/alchemy/", "/goldcraft/market/herbalism/", "/foreverchat/", "/help/", "/privacy/", "/no-such-page/"]
+         "/goldcraft/market/alchemy/", "/market-watch/", "/market-watch/dec-21-2026/", "/goldcraft/guides/", "/goldcraft/market/herbalism/", "/foreverchat/", "/help/", "/privacy/", "/no-such-page/"]
 SIZES = {"desktop": (1366, 900), "phone": (390, 844)}
 AXE = next((p for p in [os.environ.get("AXE"), "node_modules/axe-core/axe.min.js", "/tmp/node_modules/axe-core/axe.min.js"] if p and os.path.exists(p)), None)
 
@@ -38,7 +38,7 @@ with sync_playwright() as p:
             pg.screenshot(path=str(shot), full_page=True)
             a11y = []
             if AXE:
-                pg.add_script_tag(path=AXE)
+                pg.evaluate(pathlib.Path(AXE).read_text("utf-8"))   # a script tag would be refused by the site's own security header
                 res = pg.evaluate("async () => (await axe.run(document, {resultTypes: ['violations']})).violations"
                                   ".filter(v => v.impact === 'serious' || v.impact === 'critical')"
                                   ".map(v => v.id + ' (' + v.nodes.length + '): ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | '))")

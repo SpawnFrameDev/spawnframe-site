@@ -1,0 +1,26 @@
+{
+ "slug": "dec-21-2026",
+ "number": 1,
+ "title": "WoW Forever's Christmas dip: flasks, herbs and what crafts paid",
+ "description": "WoW Forever prices for December 21 to 27, 2026: flasks and herbs dipped at Christmas and came back, Arcane Crystal rose, one craft to skip and one worth a look. US Normal.",
+ "dates": "December 21 to 27, 2026",
+ "published": "2026-12-28",
+ "youtube_id": "MVukGXSoGC4",
+ "length": "5:11",
+ "poster": "thumb",
+ "poster_alt": "Market Watch, episode 1: Dax the goblin holds a flask. Text: WoW Forever Christmas crash? Then it turned.",
+ "prices_to": "December 28, 2026",
+ "summary": "Herbs fell more than 20% over Christmas and one raid flask lost a quarter of its price. Herbs then mostly recovered. The typical item outside herbs and Alchemy didn't move.",
+ "key": [["Typical herb, Dec 25–26", "−22% / −23%"], ["Flask of Supreme Power, about", "20g → 15g → 17g"], ["Arcane Crystal, against the week before", "+28% / +25%"]],
+ "sources": [["Blizzard: consumable changes, December 11", "https://us.forums.blizzard.com/en/wow/t/adjustments-to-consumables-are-now-live-december-11/2447585"], ["Blizzard: hotfixes, December 17", "https://worldofwarcraft.blizzard.com/en-us/news/24315281/"], ["Blizzard: Mage tuning, December 22", "https://us.forums.blizzard.com/en/wow/t/mage-tuning-incoming-december-22/2457893"]],
+ "sections": [
+  {"h": "Old news first", "p": ["On December 11, <a href=\"https://us.forums.blizzard.com/en/wow/t/adjustments-to-consumables-are-now-live-december-11/2447585\">Blizzard cut the herbs that raid flasks need</a>. On December 17, <a href=\"https://worldofwarcraft.blizzard.com/en-us/news/24315281/\">it doubled the average herbs from most nodes</a>.", "Herbs lost more than half their price by December 19. So the typical herb looks about 50% cheaper on the week, but nearly all of that fell before the week began."]},
+  {"h": "The Christmas dip", "img": "herbs", "alt": "Line chart: the typical herb and Alchemy item fall on December 25 and 26, then recover by December 28. Everything else stays flat.", "p": ["On December 25 and 26, the typical herb was down more than 20% and Alchemy goods about 15%. The typical item outside them didn't move.", "By Monday, December 28, herbs were close to where they started. The Flask of Supreme Power and Black Lotus had only come part of the way back.", "Why? The timing says holidays, maybe fewer raids. That's our guess, not a fact."],
+   "table": [["", "Dec 21–23", "Dec 25", "Mon Dec 28"], ["Flask of Supreme Power", "20.1g / 19.7g", "15.0g / 14.8g", "17.6g / 17.0g"], ["Black Lotus", "10.3g / 9.9g", "7.1g / 6.7g", "8.3g / 8.0g"]]},
+  {"h": "What went up", "img": "crystal", "alt": "Line chart: Arcane Crystal climbs from about 10 to 12 gold on December 14 to 15 to 16 gold on December 27.", "p": ["<b>Arcane Crystal</b> rose about a quarter on the week and ended Sunday at 15.1g / 16.4g. That squeezed anyone making Arcanite.", "Fishers did well too. <b>Oily Blackmouth</b> went from about 1 silver to almost 2, and <b>Deviate Fish</b> rose by around half from one weekend to the next."]},
+  {"h": "Which crafts paid, on paper", "img": "professions", "alt": "Bar chart of crafts with potential profit at both houses: Mining 9 of 12, Leatherworking 15 of 21, Alchemy 67 of 99, Blacksmithing 11 of 17, Engineering 19 of 33, Cooking 14 of 38, First Aid 4 of 12.", "p": ["We took crafts with at least 20 counted sales on a typical day at both houses and priced them at the week's median prices. Blacksmithing had the best typical margin, around 15% on top of materials. The typical Cooking craft lost money.", "This isn't gold per hour. It leaves out your time, recipe costs and auctions that never sell."]},
+  {"h": "Lost money all week: Dragonbreath Chili", "img": "chili", "alt": "Bar chart: Dragonbreath Chili shows a potential loss of 8 to 20 silver a bowl on every day from December 21 to 27, at both houses.", "p": ["We counted at least 400 sales a day at each house, but cooking it to sell showed a loss on all seven days. By Monday evening, December 28, that was about 10 silver a bowl. Popular doesn't mean profitable."]},
+  {"h": "Paid on paper all week: Iron Strut", "img": "strut", "alt": "Bar chart: Iron Strut shows a potential profit of 1.3 to 3.4 silver each on every day from December 21 to 27, at both houses.", "p": ["Two Iron Bars, learned from an Engineering trainer at skill 160. Bring a Blacksmith Hammer and use an anvil. On paper it paid about 2 silver each, every day, at both houses.", "It was silver, not a gold mine, and more than 1,500 were listed on a typical day, so selling them wasn't certain. Check today's price before you make any."]},
+  {"h": "What we were watching next", "p": ["On December 28 we asked three questions: would the Flask of Supreme Power get back to its price from before Christmas, would Arcane Crystal hold its jump, and would herbs dip again at New Year?", "Blizzard also said it <a href=\"https://us.forums.blizzard.com/en/wow/t/mage-tuning-incoming-december-22/2457893\">expects more class changes in January</a>."]}
+ ]
+}
