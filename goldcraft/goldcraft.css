@@ -113,4 +113,7 @@ h2 .soon { font-size: 13px; vertical-align: middle; margin-left: 8px; }
 .foot .brand img { width: 26px; height: 26px; }
 .foot .tag { display: block; margin-top: 8px; font: 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
 .foot nav { flex-wrap: wrap; gap: 10px 20px; }
+.foot .social { display: flex; gap: 4px; list-style: none; margin: 0 0 0 -11px; padding: 0; flex-basis: 100%; }
+.foot .social a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; }
+.foot .social a:hover { background: rgba(255,255,255,.06); }
 .foot .legal { flex-basis: 100%; font-size: 13px; color: var(--faint); }

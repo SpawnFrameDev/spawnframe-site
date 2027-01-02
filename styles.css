@@ -116,6 +116,9 @@ section { padding: 72px 0; border-top: 1px solid var(--sf-border); }
 .foot nav { display: flex; flex-wrap: wrap; gap: 22px; }
 .foot a { color: var(--sf-text-silver); text-decoration: none; }
 .foot a:hover { color: var(--sf-text-ice); }
+.foot .social { display: flex; gap: 4px; list-style: none; margin: 0 0 0 -11px; padding: 0; flex-basis: 100%; }
+.foot .social a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; }
+.foot .social a:hover { color: var(--sf-text-ice); background: rgba(255,255,255,.06); }
 .foot .legal { flex-basis: 100%; font-size: 13px; color: #8391a8; }
 
 @media (max-width: 480px) { .nav .hide-xs { display: none; } }

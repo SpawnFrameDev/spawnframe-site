@@ -27,6 +27,7 @@ HEAD = "\n".join([
     f"}})(window,document,'script','dataLayer','{GTM}');",
     "</script>",
     '<script src="/consent.js" defer></script>',
+    '<script src="/events.js" defer></script>',   # click tracking: leaving it out here used to drop it from every page (fixed 2027-01-02)
     "<!-- analytics:end -->",
 ])
 BODY = "\n".join([
@@ -58,6 +59,10 @@ for page in pages:
     if "<head>" not in text:
         continue
     new = put(text)
+    if page.suffix == ".js":   # the market pages take their file versions from constants that stamp.py keeps
+        new = new.replace('"/consent.js"', '"/consent.js?v=${CONSENT_V}"').replace('"/events.js"', '"/events.js?v=${EVENTS_V}"')
+    if "/events.js" not in new:
+        raise SystemExit(f"click tracking is missing from {page}")
     if "<!-- analytics:start -->" not in new or "<!-- analytics-body:start -->" not in new:
         raise SystemExit(f"couldn't place the tag in {page}")
     if new != text:

@@ -16,6 +16,15 @@
     if (a.closest(".foot")) return "footer";
     return "page";
   }
+  // our own accounts (2027-01-02): only these exact links count, and the page is sent as a section name, never an address
+  var SOCIAL = { "https://www.youtube.com/@SpawnFrameYT": "youtube", "https://www.instagram.com/spawnframeig/": "instagram", "https://www.facebook.com/profile.php?id=61598602100841": "facebook" };
+  var SECTIONS = [["/goldcraft/companion/", "companion"], ["/goldcraft/market/", "market"], ["/goldcraft/guides/", "guides"], ["/goldcraft/", "goldcraft"],
+    ["/market-watch/", "market_watch"], ["/foreverchat/", "foreverchat"], ["/help/", "help"], ["/privacy/", "privacy"]];
+  function section() {
+    if (location.pathname === "/") return "home";
+    for (var i = 0; i < SECTIONS.length; i++) if (location.pathname.indexOf(SECTIONS[i][0]) === 0) return SECTIONS[i][1];
+    return "other";
+  }
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a");
     if (!a) return;
@@ -23,6 +32,7 @@
     if (/curseforge\.com/.test(h)) ev("curseforge_click", { product: product(h), place: place(a), page: location.pathname });
     else if (/addons\.wago\.io/.test(h)) ev("wago_click", { product: product(h), place: place(a), page: location.pathname });
     else if (/GoldCraftCompanion-[\d.]+\.zip/.test(h)) ev("companion_download", { place: place(a), page: location.pathname });
+    else if (Object.prototype.hasOwnProperty.call(SOCIAL, h)) ev("social_click", { platform: SOCIAL[h], place: place(a), section: section() });
     else if (/paypal\.me/.test(h)) ev("tip_click", { place: place(a) });
     else if (/^\/goldcraft\/start\/|^\/help\//.test(h)) ev("help_click", { place: place(a), page: location.pathname });
   }, true);
