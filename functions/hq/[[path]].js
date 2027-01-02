@@ -151,7 +151,7 @@ async function videosPage(env) {
   const weekly = (env.PRICES_KV && (await env.PRICES_KV.get("video:weekly", "json"))) || [];
   const byId = Object.fromEntries(history.map((h) => [h.id, h]));
   const isPosted = (v) => ["youtube", "instagram", "tiktok"].some((p) => byId[v.id]?.[p + "_id"] || byId[v.id]?.[p + "_published"]);
-  const fresh = all.filter((v) => !(v.expires && v.expires < now));
+  const fresh = all.filter((v) => !(v.expires && v.expires < now) && v.format === "animated");   // the silent videos stopped Dec 28, 2026
   const list = [...fresh.filter((v) => !isPosted(v)), ...fresh.filter(isPosted)];   // posted ones last, marked
   const posted = (h, p) => h && (h[p + "_id"] || h[p + "_published"])
     ? `<b style="color:#3DDC97">posted</b>${h[p + "_published"] ? " " + esc(h[p + "_published"]) : ""}`
@@ -169,15 +169,16 @@ async function videosPage(env) {
     const age = now - v.snapshot, h = byId[v.id];
     const stale = age > 2 * 3600
       ? `<p class="warn">Prices are ${ago(age)} old. They may have moved since: check the <a href="https://spawnframe.dev/goldcraft/market/?market=${esc(v.market_slug || "")}">market page</a> before posting, or skip this one.</p>` : "";
-    return `<section class="v"><h2>${esc(slotName[v.slot] || v.slot)} · ${esc(v.item)} <small>${esc(v.market)} · ${esc(v.category_label)} · ${v.score}/100 · ${v.format === "mystery" ? "mystery format" : "original format"}</small></h2>
+    return `<section class="v"><h2>${esc(slotName[v.slot] || v.slot)} · ${esc(v.item)} <small>${esc(v.market)} · ${esc(v.category_label)} </small></h2>
 <p class="dim">Made ${esc(made)} ET from the ${esc(v.when)} snapshot (${ago(age)} old now). Ref ${esc(v.ref || v.id)}. Checks: figures ${esc(v.checks?.figures)}, layout ${esc(v.checks?.layout)}.</p>
 <p class="dim">YouTube: ${posted(h, "youtube")} · Instagram: ${posted(h, "instagram")} · TikTok: ${posted(h, "tiktok")}</p>${isPosted(v) ? `<p class="warn"><b>Already posted.</b> Don't post this video again. Only use it for a platform that still says "not posted yet" or "not recorded", after checking that profile.</p>` : stale}
 <div class="row"><video src="/hq/video/${esc(v.id)}.mp4" controls playsinline preload="metadata"></video>
 <div class="info"><p><b>${esc(v.headline)}</b> ${esc(v.why)}.</p>
-<p class="dim">${esc(v.profession)}: ${esc((v.materials || []).join(" + "))} (${esc(v.material_cost)} a craft). Best house: Alliance → ${esc(v.best_house?.Alliance)}, Horde → ${esc(v.best_house?.Horde)}.</p>
+${v.material_cost ? `<p class="dim">${esc(v.profession)}: ${esc((v.materials || []).join(" + "))} (${esc(v.material_cost)} a craft). Best house: Alliance → ${esc(v.best_house?.Alliance)}, Horde → ${esc(v.best_house?.Horde)}.</p>` : ""}
+${v.episode ? `<p>Clip from <a href="https://www.youtube.com/watch?v=${esc(v.episode.youtube_id)}">${esc(v.episode.name)}</a>. On YouTube, open this Short in Studio, then set <b>Related video</b> to that episode.</p>` : ""}
 <p class="dim">Risks: ${esc((v.risks || []).join("; ") || "none flagged")}</p>
 <a class="dl" href="/hq/video/${esc(v.id)}.mp4?download=1">Download video</a></div></div>
-<div class="t"><table><tr><th>House</th><th>Now</th><th>Usual</th><th>Profit now</th><th>Profit usual</th><th>Sold/day</th><th>Listings</th></tr>${rows}</table></div>
+${rows ? `<div class="t"><table><tr><th>House</th><th>Now</th><th>Usual</th><th>Profit now</th><th>Profit usual</th><th>Sold/day</th><th>Listings</th></tr>${rows}</table></div>` : ""}
 ${v.images ? `<div class="imgs"><div><img src="/hq/card/${esc(v.id)}" alt="Market card"><a class="dl" href="/hq/card/${esc(v.id)}?download=1">Download card</a>${strongest.has(v.id) ? ` <span class="best">Today's strongest card: post this one</span>` : ""}</div>
 <div><img src="/hq/cover/${esc(v.id)}" alt="Cover" class="cov"><a class="dl" href="/hq/cover/${esc(v.id)}?download=1">Download cover</a></div></div>
 ${copyBox("Instagram card caption", v.card_caption)}` : ""}
