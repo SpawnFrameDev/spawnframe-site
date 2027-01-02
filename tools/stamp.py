@@ -48,7 +48,7 @@ NAV = [("goldcraft", "/goldcraft/", "GoldCraftForever"), ("companion", "/goldcra
        ("foreverchat", "/foreverchat/", "ForeverChat"), ("market", "/goldcraft/market/", "Market"), ("guides", "/goldcraft/guides/", "Guides"), ("help", "/help/", "Help")]
 def section_of(rel):
     rel = rel.replace("\\", "/")
-    for pre, sec in [("goldcraft/companion/", "companion"), ("goldcraft/market/", "market"), ("goldcraft/guides/", "guides"), ("goldcraft/", "goldcraft"),
+    for pre, sec in [("goldcraft/companion/", "companion"), ("goldcraft/market/", "market"), ("goldcraft/guides/", "guides"), ("goldcraft/", "goldcraft"), ("market-watch/", "market"),
                      ("foreverchat/", "foreverchat"), ("help/", "help")]:
         if rel.startswith(pre): return sec
     return None

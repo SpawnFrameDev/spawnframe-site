@@ -421,6 +421,7 @@ const GUIDE_LINKS = `<section class="mk-guides"><h3>Before you buy materials</h3
 <li><a href="/goldcraft/guides/most-profitable-crafts/">Most profitable crafts right now</a>, across every profession</li>
 <li><a href="/goldcraft/guides/best-professions/">Best professions for making gold</a>, compared by what sells</li>
 <li><a href="/goldcraft/guides/how-to-make-gold/">How to make gold in WoW Forever</a>, from your first silver</li>
+<li><a href="/market-watch/">Market Watch</a>: what moved each week, in words and charts</li>
 </ul></section>`;
 
 const HOUSE_CLASS = { Alliance: "a", Horde: "h", Neutral: "n" };
